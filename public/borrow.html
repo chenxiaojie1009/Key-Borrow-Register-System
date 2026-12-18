@@ -4,155 +4,71 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>借用登记 · 归还查询</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
+  <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/css/style.css">
-  <style>
-    body { background: #eef1f6; padding: 14px; }
-    .page { max-width: 560px; margin: 0 auto; }
-    .top { text-align: center; padding: 18px 10px 12px; }
-    .top .icon { font-size: 40px; }
-    .top h1 { font-size: 20px; margin-top: 6px; }
-    .top p { color: var(--text-2); font-size: 13px; margin-top: 4px; }
-
-    /* 页签 */
-    .tabs { display: flex; background: #e3e8f0; border-radius: 12px; padding: 4px; margin-bottom: 14px; gap: 4px; }
-    .tab { flex: 1; border: none; background: transparent; padding: 11px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--text-2); cursor: pointer; }
-    .tab.active { background: #fff; color: var(--primary); box-shadow: var(--shadow); }
-
-    .form-card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
-    .sig-box {
-      border: 1.5px dashed #b8c3d6; border-radius: 10px; background: #fafcff;
-      touch-action: none; width: 100%; height: 150px; display: block; cursor: crosshair;
-    }
-    .sig-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-    .sig-tools .hint { font-size: 12px; color: var(--text-2); }
-    .item-row { display: grid; grid-template-columns: 1.1fr 1.8fr 0.8fr auto; gap: 8px; margin-bottom: 8px; align-items: start; }
-    .item-row input, .item-row select { padding: 9px 10px; font-size: 14px; }
-    .item-row .it-del { white-space: nowrap; }
-    .it-name-box { position: relative; }
-    .it-avail { font-size: 12px; color: #1559a5; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
-    .it-avail .low { color: #e34d59; }
-    .it-suggest { position: absolute; top: calc(100% + 2px); left: 0; right: 0; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1px solid #dee0e3; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); z-index: 40; max-height: 210px; overflow-y: auto; display: none; }
-    .it-suggest.show { display: block; }
-    .it-suggest .sg-item { padding: 9px 12px; cursor: pointer; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #f5f6f7; }
-    .it-suggest .sg-item:last-child { border-bottom: none; }
-    .it-suggest .sg-item:hover, .it-suggest .sg-item.hl { background: #e8f3ff; }
-    .it-suggest .sg-item .sg-name { font-weight: 600; }
-    .it-suggest .sg-item .sg-avail { font-size: 12px; color: var(--text-2); white-space: nowrap; }
-    .it-suggest .sg-empty { padding: 10px 12px; font-size: 13px; color: var(--text-2); }
-    @media (max-width: 480px) { .item-row { grid-template-columns: 1fr 1fr; } .item-row .it-name-box { grid-column: 1 / -1; } }
-    .submit-bar { margin-top: 18px; }
-    .btn { width: 100%; justify-content: center; padding: 12px; font-size: 16px; }
-    .double-field { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 420px) { .double-field { grid-template-columns: 1fr; } }
-    textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 14px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; resize: vertical; }
-
-    /* 成功提示 */
-    .success {
-      display: none; text-align: center; background: #fff; border-radius: 14px;
-      padding: 36px 24px; box-shadow: var(--shadow); margin-top: 14px;
-    }
-    .success.show { display: block; }
-    .success .ok-icon { font-size: 52px; }
-    .success h2 { margin: 12px 0 6px; font-size: 20px; color: var(--ok); }
-    .success p { color: var(--text-2); }
-    .success .info { background: var(--ok-bg); border-radius: 10px; padding: 12px; margin-top: 16px; font-size: 14px; color: #176b2a; text-align: left; line-height: 1.9; }
-    .success .btn { margin-top: 12px; }
-
-    /* 查询结果 */
-    .res-no { font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-top: 14px; }
-    .res-grid .item .k { font-size: 12px; color: var(--text-2); }
-    .res-grid .item .v { font-size: 14px; font-weight: 600; }
-    .res-grid .full { grid-column: 1 / -1; }
-    @media (max-width: 400px) { .res-grid { grid-template-columns: 1fr; } }
-    .return-strip { border-radius: 12px; padding: 14px 16px; margin-top: 14px; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .return-strip.ok { background: var(--ok-bg); color: var(--ok); }
-    .return-strip.pending { background: var(--pending-bg); color: #9a6a00; }
-    .return-strip.overdue { background: var(--danger-bg); color: var(--danger); }
-    .return-strip .sub { font-weight: 400; font-size: 13px; }
-    .overdue-warn { margin-top: 12px; background: var(--danger-bg); border: 1px solid #f1aeb0; color: #b71c1c; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.7; }
-
-    /* 借用人确认归还（非强制留档） */
-    .borrower-return-box, .borrower-return-done { margin-top: 14px; background: #f4f9ff; border: 1px solid #d6e7ff; border-radius: 12px; padding: 14px 16px; }
-    .borrower-return-box .br-title { font-weight: 700; margin-bottom: 10px; color: #1559a5; }
-    .borrower-return-box textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 14px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; resize: vertical; margin-bottom: 10px; }
-    .br-photo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-    .br-photo .btn { width: auto; }
-    .br-photo #retPhotoPreview { width: 100%; }
-    .ret-photo { max-width: 220px; max-height: 200px; border-radius: 10px; border: 1px solid var(--border); background: #fff; margin-top: 6px; display: block; }
-    .borrower-return-box .tip-sm, .borrower-return-done .tip-sm { font-size: 12px; color: #5b7ba6; margin-top: 8px; line-height: 1.7; }
-    .borrower-return-done .brt { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-    .borrower-return-done .sub { font-size: 12px; color: var(--text-2); font-weight: 400; }
-    .borrower-return-done .nr { font-size: 13px; color: #1559a5; margin-top: 6px; }
-    .local-list { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 14px; }
-    .local-list .ll-title { font-weight: 700; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
-    .local-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 14px; cursor: pointer; }
-    .local-item:hover { border-color: var(--primary); }
-    .local-item .b { color: var(--primary); font-weight: 600; }
-    .tip { background: #f0f7ff; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #14548f; line-height: 1.8; margin-top: 14px; }
-    .err-msg { color: var(--danger); font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
-  </style>
+  <link rel="stylesheet" href="/css/borrow.css">
 </head>
 <body>
   <div class="page">
-    <div class="top">
-      <div class="icon">📦</div>
-      <h1>钥匙/工具/标识牌 借用</h1>
-      <p>扫码登记借用 · 也可查询归还状态</p>
-    </div>
+    <header class="top">
+      <img src="/mark.svg" alt=""><div><h1>借用登记系统</h1><p>钥匙 · 工具 · 标识牌</p></div>
+      <a href="/login.html">工作台登录 <svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></a>
+    </header>
 
     <!-- 页签：登记 / 查询 -->
     <div class="tabs">
-      <button class="tab active" id="tabRegisterBtn" type="button">📝 借用登记</button>
-      <button class="tab" id="tabTrackBtn" type="button">🔍 归还状态查询</button>
+      <button class="tab active" id="tabRegisterBtn" type="button"><svg class="i" aria-hidden="true"><use href="/icons.svg#edit"/></svg>借用登记</button>
+      <button class="tab" id="tabTrackBtn" type="button"><svg class="i" aria-hidden="true"><use href="/icons.svg#search"/></svg>归还查询</button>
     </div>
 
     <!-- ============ 借用登记 ============ -->
     <div class="form-card" id="registerTab">
+      <h2 class="part"><svg class="i" aria-hidden="true"><use href="/icons.svg#user"/></svg>借用人信息</h2>
       <div class="field">
-        <label>借用人姓名<span class="req">*</span></label>
+        <label for="borrowerName">借用人姓名<span class="req">*</span></label>
         <input type="text" id="borrowerName" placeholder="请输入您的姓名" maxlength="30">
       </div>
 
       <div class="field">
-        <label>手写签字<span class="req">*</span></label>
+        <label for="borrowReason">借用原因<span class="req">*</span></label>
+        <input type="text" id="borrowReason" placeholder="例如，配电室设备检修" maxlength="100">
+      </div>
+
+      <h2 class="part"><svg class="i" aria-hidden="true"><use href="/icons.svg#box"/></svg>借用物品</h2>
+      <div class="field">
+        <label>类型、名称与数量<span class="req">*</span> <small>最多 20 项</small></label>
+        <div id="itemsWrap"></div>
+        <button type="button" class="btn sm" id="btnAddItem" style="width:auto;margin-top:8px;">＋ 添加物品</button>
+      </div>
+
+      <h2 class="part"><svg class="i" aria-hidden="true"><use href="/icons.svg#time"/></svg>借用时间与备注</h2>
+      <div class="double-field">
+        <div class="field">
+          <label for="borrowTime">借用时间<span class="req">*</span></label>
+        <input type="datetime-local" id="borrowTime">
+          <div class="hint">默认当前时间，可修改</div>
+        </div>
+        <div class="field">
+          <label for="plannedReturnTime">计划归还时间<span class="req">*</span></label>
+        <input type="datetime-local" id="plannedReturnTime">
+          <div class="hint">默认借用时间后 8 小时，可修改</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="borrowNote">备注</label>
+        <textarea id="borrowNote" rows="2" maxlength="200" placeholder="选填，可填写使用地点或归还联系人"></textarea>
+      </div>
+
+      <h2 class="part"><svg class="i" aria-hidden="true"><use href="/icons.svg#edit"/></svg>签字确认</h2>
+      <div class="field">
+        <label for="sigPad">借用人签名<span class="req">*</span></label>
         <canvas id="sigPad" class="sig-box" width="1040" height="300"></canvas>
         <div class="sig-tools">
           <span class="hint">请在框内手写签名</span>
           <button type="button" class="btn sm" id="btnClearSig">清除重签</button>
         </div>
       </div>
-
-      <div class="field">
-        <label>借用原因<span class="req">*</span></label>
-        <input type="text" id="borrowReason" placeholder="请输入借用原因（如：设备检修、钥匙领取等）" maxlength="100">
-      </div>
-
-      <div class="field">
-        <label>借用物品<span class="req">*</span>（可添加多件）</label>
-        <div id="itemsWrap"></div>
-        <button type="button" class="btn sm" id="btnAddItem" style="width:auto;margin-top:8px;">＋ 添加物品</button>
-      </div>
-
-      <div class="double-field">
-        <div class="field">
-          <label>借用时间<span class="req">*</span></label>
-          <input type="datetime-local" id="borrowTime">
-          <div class="hint">默认当前时间，可修改</div>
-        </div>
-        <div class="field">
-          <label>计划归还时间<span class="req">*</span></label>
-          <input type="datetime-local" id="plannedReturnTime">
-          <div class="hint">默认借用时间后 8 小时，可修改</div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>备注</label>
-        <textarea id="borrowNote" rows="3" maxlength="200" placeholder="补充说明（选填），如：使用地点、归还联系人等"></textarea>
-      </div>
-
       <div class="submit-bar">
         <button type="button" class="btn primary" id="btnSubmit">提交借用申请</button>
       </div>
@@ -161,14 +77,14 @@
     <!-- ============ 归还状态查询 ============ -->
     <div class="form-card" id="trackTab" style="display:none;">
       <div class="field">
-        <label>借用单号<span class="req">*</span></label>
+        <label for="qNo">借用单号<span class="req">*</span></label>
         <input type="text" id="qNo" placeholder="如：BR-20260829-003">
       </div>
       <div class="field">
-        <label>借用人姓名<span class="req">*</span></label>
+        <label for="qName">借用人姓名<span class="req">*</span></label>
         <input type="text" id="qName" placeholder="登记时填写的姓名">
       </div>
-      <button type="button" class="btn primary" id="btnQuery">查 询 归 还 状 态</button>
+      <button type="button" class="btn primary" id="btnQuery">查询归还状态</button>
       <div class="err-msg" id="trackErr"></div>
 
       <div id="trackResult"></div>
@@ -179,17 +95,17 @@
         <div id="localItems"></div>
       </div>
 
-      <div class="tip">💡 登记借用后，本机微信会自动记住记录，再次扫描本二维码将直接显示归还状态；若更换设备或清除缓存，请手动输入借用单号 + 借用人姓名查询。</div>
+      <div class="tip">本机只保留最近 5 笔查询入口。更换设备或清除缓存后，仍可凭单号和姓名查询。</div>
     </div>
 
     <!-- ============ 提交成功 ============ -->
     <div class="success" id="successBox">
-      <div class="ok-icon">✅</div>
+      <div class="ok-icon"><svg class="i" aria-hidden="true"><use href="/icons.svg#check"/></svg></div>
       <h2>提交成功</h2>
       <p>您的借用申请已提交，请等待运行人员审核确认。</p>
       <div class="info" id="successInfo"></div>
-      <button type="button" class="btn primary" id="btnCheckStatus">🔍 查看归还状态</button>
-      <button type="button" class="btn" onclick="location.reload()">继续登记</button>
+      <button type="button" class="btn primary" id="btnCheckStatus">查看归还状态</button>
+      <button type="button" class="btn" onclick="location.href='/borrow?register=1'">继续登记</button>
       <div class="tip" style="text-align:left;">归还后，再次扫描本二维码，点「归还状态查询」即可查看状态：借用人可先点「确认已归还」留档（可拍照、填备注），最终「已归还」状态以运行人员确认为准（显示归还人姓名与归还时间）。</div>
     </div>
   </div>
@@ -206,8 +122,17 @@
     };
 
     /* ---------- 本地记录（同一微信/浏览器记住登记过的借用，便于再次扫码直接查） ---------- */
-    function getLocalRecs() { try { return JSON.parse(localStorage.getItem('kbr_recs') || '[]'); } catch (e) { return []; } }
-    function saveLocalRecs(list) { try { localStorage.setItem('kbr_recs', JSON.stringify(list)); } catch (e) {} }
+    // 浏览器禁用本地存储时，当前页面仍能提交和查询。
+    let recent = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem('kbr_recs') || '[]');
+      if (Array.isArray(saved)) recent = saved.filter(r => r && /^[a-z0-9_-]+$/i.test(r.token));
+    } catch {}
+    function getLocalRecs() { return recent; }
+    function saveLocalRecs(list) {
+      recent = list;
+      try { localStorage.setItem('kbr_recs', JSON.stringify(list)); } catch {}
+    }
     function addLocalRec(rec) {
       const list = getLocalRecs().filter(r => r.token !== rec.token);
       list.unshift(rec);
@@ -216,6 +141,11 @@
 
     /* ---------- 页签切换 ---------- */
     function switchTab(name) {
+      if ($('#successBox').classList.contains('show') && name === 'register') {
+        location.href = '/borrow?register=1';
+        return;
+      }
+      $('#successBox').classList.remove('show');
       $('#tabRegisterBtn').classList.toggle('active', name === 'register');
       $('#tabTrackBtn').classList.toggle('active', name === 'track');
       $('#registerTab').style.display = name === 'register' ? 'block' : 'none';
@@ -255,13 +185,21 @@
     function resizeCanvas() {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return; // 表单未显示时保持原尺寸
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      const width = Math.round(rect.width * dpr), height = Math.round(rect.height * dpr);
+      if (canvas.width === width && canvas.height === height && canvas.dataset.ready) return;
+      const previous = document.createElement('canvas');
+      previous.width = canvas.width;
+      previous.height = canvas.height;
+      previous.getContext('2d').drawImage(canvas, 0, 0);
+      canvas.width = width;
+      canvas.height = height;
+      canvas.dataset.ready = '1';
+      ctx.drawImage(previous, 0, 0, width, height);
       ctx.scale(dpr, dpr);
       ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2329';
     }
     resizeCanvas();
-    window.addEventListener('resize', () => { const d = canvas.toDataURL(); resizeCanvas(); loadSig(d); });
+    window.addEventListener('resize', resizeCanvas);
     let drawing = false;
     function pos(e) { const rect = canvas.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return { x: p.clientX - rect.left, y: p.clientY - rect.top }; }
     function start(e) { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
@@ -274,16 +212,6 @@
     canvas.addEventListener('touchstart', start, { passive: false });
     canvas.addEventListener('touchmove', move, { passive: false });
     canvas.addEventListener('touchend', end);
-    function loadSig(dataUrl) {
-      const img = new Image();
-      img.onload = () => {
-        const rect = canvas.getBoundingClientRect();
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        // 按画布 CSS 尺寸绘制，避免高分屏下签字被放大/缩小
-        ctx.drawImage(img, 0, 0, rect.width, rect.height);
-      };
-      img.src = dataUrl;
-    }
     function isEmpty() {
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       for (let i = 3; i < data.length; i += 4) if (data[i] > 0) return false;
@@ -302,14 +230,14 @@
       data = data || {};
       const row = document.createElement('div');
       row.className = 'item-row';
-      const sel = '<select class="it-type"><option value="">类型</option>' +
+      const sel = '<select aria-label="物品类型" class="it-type"><option value="">类型</option>' +
         ITEM_TYPES.map(t => '<option value="' + t + '"' + (data.itemType === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
       const nameBox = '<div class="it-name-box">' +
-        '<input class="it-name" placeholder="输入或选择物品名称" maxlength="50" value="' + esc(data.itemName || '') + '" autocomplete="off">' +
+        '<input type="text" aria-label="物品名称" class="it-name" placeholder="输入或选择物品名称" maxlength="50" value="' + esc(data.itemName || '') + '" autocomplete="off">' +
         '<div class="it-suggest"></div>' +
         '<div class="it-avail" style="display:none;"></div>' +
         '</div>';
-      const qty = '<input class="it-qty" type="number" value="' + (data.quantity || 1) + '" min="1" max="999" step="1">';
+      const qty = '<input aria-label="数量" inputmode="numeric" class="it-qty" type="number" value="' + (data.quantity || 1) + '" min="1" max="999" step="1">';
       row.innerHTML = sel + nameBox + qty + '<button type="button" class="btn sm danger it-del">删除</button>';
 
       const s = row.querySelector('.it-type');
@@ -319,11 +247,15 @@
       const qtyInput = row.querySelector('.it-qty');
       let timer = null, selected = false, pickLockUntil = 0, suppressUntil = 0;
 
-      const hideSuggest = () => { clearTimeout(timer); suggest.classList.remove('show'); };
+      let searchVersion = 0;
+      const hideSuggest = () => { searchVersion++; clearTimeout(timer); suggest.classList.remove('show'); };
       const setAvail = (txt, cls) => { avail.innerHTML = txt; avail.style.display = txt ? 'block' : 'none'; avail.className = 'it-avail' + (cls ? ' ' + cls : ''); };
 
       const syncType = () => {
         // 类型切换后清空已选名称与候选
+        selected = false;
+        suppressUntil = 0;
+        qtyInput.max = 999;
         const isOther = s.value === '其他';
         if (!isOther) { nameInput.value = ''; qtyInput.value = 1; }
         setAvail('');
@@ -332,7 +264,8 @@
       };
 
       const triggerSearch = (q) => {
-        clearTimeout(timer);
+        hideSuggest();
+        const version = searchVersion;
         if (Date.now() < suppressUntil) return; // 刚选完物品：排队中的联想请求直接丢弃，不再弹列表
         const type = s.value;
         if (!type || type === '其他') { hideSuggest(); return; }
@@ -340,6 +273,7 @@
           try {
             const res = await fetch('/api/inventory/options?type=' + encodeURIComponent(type) + '&q=' + encodeURIComponent(q));
             const d = await res.json().catch(() => ({ list: [] }));
+            if (version !== searchVersion) return;
             const list = d.list || [];
             suggest.innerHTML = '';
             if (list.length) {
@@ -353,12 +287,8 @@
                 suggest.appendChild(el);
               });
               suggest.classList.add('show');
-            } else if (q) {
-              suggest.innerHTML = '<div class="sg-empty">未找到可用物品，可手动输入（“其他”类型可手填自定义）</div>';
-              suggest.classList.add('show');
             } else {
-              suggest.innerHTML = '<div class="sg-empty">该类型暂无可用库存物品，可切换“其他”类型手填</div>';
-              suggest.classList.add('show');
+              hideSuggest();
             }
           } catch (e) { hideSuggest(); }
         }, q ? 300 : 0);
@@ -381,6 +311,9 @@
       s.addEventListener('change', syncType);
       nameInput.addEventListener('input', () => {
         selected = false;
+        suppressUntil = 0;
+        qtyInput.max = 999;
+        setAvail('');
         triggerSearch(nameInput.value.trim());
       });
       nameInput.addEventListener('focus', () => {
@@ -403,7 +336,7 @@
       document.querySelectorAll('#itemsWrap .item-row').forEach(row => {
         const type = row.querySelector('.it-type').value;
         const name = row.querySelector('.it-name').value.trim();
-        const qty = parseInt(row.querySelector('.it-qty').value, 10);
+        const qty = Number(row.querySelector('.it-qty').value);
         if (type && type !== '其他' && name && Number.isInteger(qty) && qty >= 1) {
           out.push({ itemType: type, itemName: name, quantity: qty });
         } else if (type === '其他') {
@@ -413,7 +346,10 @@
       });
       return out;
     }
-    $('#btnAddItem').addEventListener('click', () => addItemRow());
+    $('#btnAddItem').addEventListener('click', () => {
+      if (itemsWrap.children.length >= 20) return showToast('单笔最多登记 20 项物品', 'err');
+      addItemRow();
+    });
     addItemRow(); // 默认一行
 
     const toast = document.getElementById('toast') || (() => { const t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); return t; })();
@@ -422,9 +358,7 @@
     /* 借用人姓名自动记忆（本机浏览器记住，下次扫码自动填入） */
     (function rememberName() {
       const nameInput = $('#borrowerName');
-      const saved = localStorage.getItem('borrower_name') || '';
-      if (saved) { nameInput.value = saved; nameInput.focus(); }
-      nameInput.addEventListener('input', () => { localStorage.setItem('borrower_name', nameInput.value.trim()); });
+      try { nameInput.value = localStorage.getItem('borrower_name') || ''; } catch {}
     })();
 
     /* 提交 */
@@ -437,8 +371,6 @@
       const plannedReturnTime = plannedReturnEl.value;
 
       if (!borrowerName) return showToast('请填写借用人姓名', 'err');
-      localStorage.setItem('borrower_name', borrowerName); // 提交前确保已记住
-      if (isEmpty()) return showToast('请在手写签字框内签名', 'err');
       if (!borrowReason) return showToast('请填写借用原因', 'err');
       if (!items.length) return showToast('请至少填写一件有效的借用物品（类型、名称、数量）', 'err');
       // 检查是否有未填写完整的行
@@ -454,6 +386,7 @@
       if (!borrowTime || !plannedReturnTime) return showToast('请选择借用时间与计划归还时间', 'err');
       if (new Date(plannedReturnTime).getTime() < new Date(borrowTime).getTime()) return showToast('计划归还时间不能早于借用时间', 'err');
 
+      if (isEmpty()) return showToast('请在手写签字框内签名', 'err');
       const btn = $('#btnSubmit');
       btn.disabled = true; btn.textContent = '提交中...';
       try {
@@ -465,6 +398,7 @@
         const data = await res.json();
         if (!res.ok) { showToast(data.error || '提交失败', 'err'); btn.disabled = false; btn.textContent = '提交借用申请'; return; }
         // 保存本地记录，便于再次扫码直接查询归还状态
+        try { localStorage.setItem('borrower_name', borrowerName); } catch {}
         addLocalRec({ token: data.queryToken, no: data.record.no, name: data.record.borrowerName });
         // 成功页
         $('#registerTab').style.display = 'none';
@@ -474,13 +408,14 @@
         const itemsHtml = data.record.items.map(it => '&nbsp;&nbsp;· ' + esc(it.itemType) + ' - ' + esc(it.itemName) + ' × ' + it.quantity + '<br>').join('');
         $('#successInfo').innerHTML =
           '<b>借用单号：</b>' + data.record.no + '<br>' +
-          '<b>借用人：</b>' + data.record.borrowerName + '<br>' +
+          '<b>借用人：</b>' + esc(data.record.borrowerName) + '<br>' +
           '<b>借用原因：</b>' + esc(data.record.borrowReason || '—') + '<br>' +
           '<b>物品清单：</b><br>' + itemsHtml +
           '<b>借用时间：</b>' + fmt(data.record.borrowTime) + '<br>' +
           '<b>计划归还：</b>' + fmt(data.record.plannedReturnTime) +
           (data.record.borrowNote ? '<br><b>备注：</b>' + esc(data.record.borrowNote) : '');
         $('#successBox').classList.add('show');
+        window.scrollTo(0, 0);
       } catch (err) {
         showToast('网络错误，请重试', 'err');
         btn.disabled = false; btn.textContent = '提交借用申请';
@@ -531,36 +466,36 @@
       retPhotoData = null;
       const st = statusMap[b.status] || [b.status, 'badge'];
       let html = '<div class="res-no"><span>' + esc(b.no) + '</span><span><span class="' + st[1] + '">' + st[0] + '</span>' +
-        (b.overdue ? ' <span class="badge overdue">⏰ 已超期</span>' : '') + '</span></div>';
+        (b.overdue ? ' <span class="badge overdue">已超期</span>' : '') + '</span></div>';
 
       const br = b.borrowerReturn;
       const strip = b.status === 'returned'
-        ? '<div class="return-strip ok">✅ 已归还确认（运行人员）<span class="sub">' + esc(b.returnedBy) + ' · ' + fmt(b.returnedAt) + '</span></div>'
+        ? '<div class="return-strip ok">已归还确认（运行人员）<span class="sub">' + esc(b.returnedBy) + ' · ' + fmt(b.returnedAt) + '</span></div>'
         : b.status === 'cancelled'
-          ? '<div class="return-strip pending">⛔ 该笔借用已取消</div>'
-          : '<div class="return-strip ' + (b.overdue ? 'overdue' : 'pending') + '">' + (b.status === 'confirmed' ? '⏳ 已确认借用，尚未归还' : '⏳ 待运行人员确认借用') + '</div>';
+          ? '<div class="return-strip pending">该笔借用已取消</div>'
+          : '<div class="return-strip ' + (b.overdue ? 'overdue' : 'pending') + '">' + (b.status === 'confirmed' ? '已确认借用，尚未归还' : '待运行人员确认借用') + '</div>';
       html += strip;
 
       if (b.overdue && (b.status === 'pending' || b.status === 'confirmed')) {
-        html += '<div class="overdue-warn">🚨 <b>已超过计划归还时间（' + fmt(b.plannedReturnTime) + '）仍未归还！</b><br>系统已提醒运行人员与管理员，请尽快归还。</div>';
+        html += '<div class="overdue-warn"><b>已超过计划归还时间（' + fmt(b.plannedReturnTime) + '）仍未归还！</b><br>系统已提醒运行人员与管理员，请尽快归还。</div>';
       }
 
       // 借用人确认归还面板（仅"借用中"可操作；非强制，最终以运行人员确认为准）
       if (b.status === 'confirmed') {
         if (br && br.confirmed) {
           html += '<div class="borrower-return-done">' +
-            '<div class="brt">🙋 <b>您已声明归还</b><span class="sub">' + fmt(br.at) + '</span></div>' +
+            '<div class="brt"><b>您已声明归还</b><span class="sub">' + fmt(br.at) + '</span></div>' +
             (br.note ? '<div class="nr">备注：' + esc(br.note) + '</div>' : '') +
             (br.photo ? '<img class="ret-photo" src="' + esc(br.photo) + '" alt="归还照片">' : '') +
             '<div class="tip-sm">已记录您的归还声明。最终「已归还」状态将由运行人员确认后更新。</div>' +
             '</div>';
         } else {
           html += '<div class="borrower-return-box">' +
-            '<div class="br-title">🙋 我已归还物品（选填，用于留档）</div>' +
+            '<div class="br-title">我已归还物品（选填，用于留档）</div>' +
             '<textarea id="retNote" rows="2" maxlength="200" placeholder="归还说明（选填）"></textarea>' +
             '<div class="br-photo">' +
               '<input type="file" id="retPhotoInput" accept="image/*" style="display:none;">' +
-              '<button type="button" class="btn sm" id="btnRetPhoto">📷 拍照 / 选择照片（选填）</button>' +
+              '<button type="button" class="btn sm" id="btnRetPhoto">拍照 / 选择照片（选填）</button>' +
               '<button type="button" class="btn sm danger" id="btnRetPhotoRemove" style="display:none;">移除照片</button>' +
               '<div id="retPhotoPreview"></div>' +
             '</div>' +
@@ -570,7 +505,7 @@
         }
       } else if (br && br.confirmed) {
         html += '<div class="borrower-return-done">' +
-          '<div class="brt">🙋 借用人归还声明<span class="sub">' + fmt(br.at) + '</span></div>' +
+          '<div class="brt">借用人归还声明<span class="sub">' + fmt(br.at) + '</span></div>' +
           (br.note ? '<div class="nr">备注：' + esc(br.note) + '</div>' : '') +
           (br.photo ? '<img class="ret-photo" src="' + esc(br.photo) + '" alt="归还照片">' : '') +
           '</div>';
@@ -676,7 +611,8 @@
     /* 页面加载：本机有登记过的记录 → 自动切到查询页并显示归还状态 */
     (function () {
       const recs = getLocalRecs();
-      if (recs.length > 0) switchTab('track');
+      const params = new URLSearchParams(location.search);
+      if (params.has('track') || (recs.length > 0 && !params.has('register'))) switchTab('track');
     })();
   </script>
 </body>

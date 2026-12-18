@@ -2,69 +2,108 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>登录 - 钥匙/工具/标识牌 借用登记系统</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔐</text></svg>">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工作台登录 · 借用登记系统</title>
+  <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/css/style.css">
   <style>
-    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .login-wrap { width: 100%; max-width: 400px; padding: 20px; }
-    .login-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 32px 30px; box-shadow: 0 8px 30px rgba(16,24,40,.1); }
-    .brand { text-align: center; margin-bottom: 24px; }
-    .brand .logo { font-size: 34px; }
-    .brand h1 { font-size: 18px; margin-top: 8px; }
-    .brand p { color: var(--text-2); font-size: 13px; margin-top: 4px; }
-    .btn { width: 100%; justify-content: center; padding: 11px; font-size: 15px; margin-top: 6px; }
-    .err-msg { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; text-align: center; }
-    .tip { text-align: center; color: var(--text-2); font-size: 12px; margin-top: 18px; line-height: 1.8; }
+    body { display:grid; place-items:center; min-height:100vh; min-height:100svh; padding:32px 20px; background:radial-gradient(ellipse at 10% 0%,#ddeee8,transparent 56%),#f3f6f5; }
+    main { display:grid; grid-template-columns:1fr 1.05fr; width:min(970px,100%); border-radius:24px; background:#fff; box-shadow:0 24px 80px #1438321c,0 1px 3px #183d3420; overflow:hidden; }
+    .cover { position:relative; display:flex; flex-direction:column; justify-content:center; padding:50px 0 22px; color:white; background:radial-gradient(ellipse at 60% 58%,#167461,#0a4a43 65%,#093a36); }
+    .cover:before { position:absolute; inset:0; content:""; opacity:.09; background:radial-gradient(#ecfff7 1px, transparent 1px) center / 19px 19px; }
+    .cover header { padding:0 11%; z-index:1; }
+    .brand { display:flex; gap:12px; align-items:center; }
+    .brand img { width:42px; border-radius:13px; border:1px solid #ffffff40; }
+    .brand b { font-size:23px; letter-spacing:1px; }
+    .cover p { margin:10px 0 0 55px; color:#bde0d6; letter-spacing:2px; }
+    .art { width:100%; margin:6px auto 0; }
+    form { padding:62px clamp(36px,5vw,72px); align-self:center; }
+    h1 { font-size:28px; line-height:1.4; }
+    .intro { color:var(--text-2); margin:9px 0 32px; }
+    .field { position:relative; margin-bottom:21px; }
+    .field input { padding:13px 44px; height:48px; font-size:15px; border-radius:10px; }
+    .field > .i { position:absolute; left:15px; bottom:15px; color:#758c8c; }
+    #toggle { position:absolute; right:3px; bottom:3px; width:42px; height:42px; border:0; background:none; color:var(--text-2); }
+    #toggle:hover { color:var(--primary); }
+    #btnLogin { width:100%; padding:13px; font-size:15px; font-weight:600; border-radius:10px; margin-top:5px; gap:10px; }
+    #errMsg { color:var(--danger); font-size:13px; line-height:1.5; margin-top:10px; }
+    .links { border-top:1px solid var(--border); margin-top:28px; padding-top:22px; display:flex; gap:24px; justify-content:center; }
+    .links a { display:inline-flex; align-items:center; gap:7px; font-weight:600; }
+    .links a:hover { text-decoration:underline; }
+    @media(max-width:740px){
+      main { display:block; max-width:440px; border-radius:18px; }
+      .cover { padding:26px 0; }
+      .cover header { padding:0 24px; }
+      .brand b { font-size:18px; }
+      .cover p { font-size:12px; margin-top:4px; }
+      .art { position:absolute; width:114px; right:-6px; bottom:3px; }
+      form { padding:30px 24px; }
+      h1 { font-size:23px; }
+      .intro { margin-bottom:24px; }
+      .field input { font-size:16px; }
+    }
+    @media(max-width:365px){.art{display:none}.links{gap:14px}body{padding:16px}}
   </style>
 </head>
 <body>
-  <div class="login-wrap">
-    <div class="login-card">
-      <div class="brand">
-        <div class="logo">🔐</div>
-        <h1>借用登记与归还确认系统</h1>
+  <main>
+    <section class="cover">
+      <header>
+        <div class="brand"><img src="/mark.svg" alt=""><b>借用登记系统</b></div>
         <p>钥匙 · 工具 · 标识牌</p>
+      </header>
+      <img class="art" src="/keyring.svg" alt="">
+    </section>
+    <form id="loginForm">
+      <h1>工作台登录</h1>
+      <p class="intro">请使用管理员或运行人员账号登录</p>
+      <div class="field">
+        <label for="username">用户名</label><svg class="i" aria-hidden="true"><use href="/icons.svg#user"/></svg>
+        <input type="text" id="username" placeholder="请输入用户名" autocomplete="username" required>
       </div>
-      <form id="loginForm">
-        <div class="field">
-          <label>用户名</label>
-          <input type="text" id="username" placeholder="请输入用户名" autocomplete="username" required>
-        </div>
-        <div class="field">
-          <label>密码</label>
-          <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password" required>
-        </div>
-        <button type="submit" class="btn primary" id="btnLogin">登 录</button>
-        <div class="err-msg" id="errMsg"></div>
-      </form>
-      <div class="tip">
-        借用人无需登录，请扫描管理后台生成的二维码进行登记。
+      <div class="field">
+        <label for="password">密码</label><svg class="i" aria-hidden="true"><use href="/icons.svg#lock"/></svg>
+        <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password" required>
+        <button type="button" id="toggle" aria-label="显示密码"><svg class="i" aria-hidden="true"><use href="/icons.svg#eye"/></svg></button>
       </div>
-    </div>
-  </div>
+      <button type="submit" class="btn primary" id="btnLogin"><span>登录工作台</span><svg class="i" aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+      <div id="errMsg" role="alert"></div>
+      <nav class="links" aria-label="借用人免登录入口">
+        <a href="/borrow?register=1"><svg class="i" aria-hidden="true"><use href="/icons.svg#edit"/></svg>借用登记</a>
+        <a href="/borrow?track=1"><svg class="i" aria-hidden="true"><use href="/icons.svg#search"/></svg>归还查询</a>
+      </nav>
+    </form>
+  </main>
   <script>
     const form = document.getElementById('loginForm');
     const errMsg = document.getElementById('errMsg');
     const btn = document.getElementById('btnLogin');
-    form.addEventListener('submit', async (e) => {
+    const pwd = document.getElementById('password');
+    const toggle = document.getElementById('toggle');
+    toggle.addEventListener('click', () => {
+      const show = pwd.type === 'password';
+      pwd.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+      toggle.querySelector('use').setAttribute('href', '/icons.svg#' + (show ? 'hide' : 'eye'));
+    });
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       errMsg.textContent = '';
-      btn.disabled = true; btn.textContent = '登录中...';
+      btn.disabled = true;
+      btn.firstElementChild.textContent = '登录中…';
       try {
         const res = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username.value.trim(), password: password.value })
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: document.getElementById('username').value.trim(), password: pwd.value })
         });
         const data = await res.json();
-        if (!res.ok) { errMsg.textContent = data.error || '登录失败'; btn.disabled = false; btn.textContent = '登 录'; return; }
-        location.href = '/';
-      } catch (err) {
-        errMsg.textContent = '网络错误，请重试';
-        btn.disabled = false; btn.textContent = '登 录';
+        if (res.ok) return location.replace('/dashboard');
+        errMsg.textContent = data.error || '登录失败';
+      } catch {
+        errMsg.textContent = '无法连接服务器，请稍后重试';
       }
+      btn.disabled = false;
+      btn.firstElementChild.textContent = '登录工作台';
     });
   </script>
 </body>

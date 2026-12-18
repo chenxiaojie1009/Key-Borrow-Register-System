@@ -4,123 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>借用登记系统 - 工作台</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔐</text></svg>">
+  <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/css/style.css">
-  <style>
-    body { display: flex; min-height: 100vh; }
-    /* 侧边栏 */
-    .sidebar {
-      width: 210px; background: #1d2530; color: #cbd5e1; flex-shrink: 0;
-      display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto;
-    }
-    .sidebar .brand { padding: 20px 18px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); }
-    .sidebar .brand .t { font-weight: 700; font-size: 16px; }
-    .sidebar .brand .s { font-size: 12px; opacity: .7; margin-top: 2px; }
-    .menu { padding: 10px; flex: 1; }
-    .menu a {
-      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px;
-      color: #cbd5e1; cursor: pointer; font-size: 14px; margin-bottom: 2px; text-decoration: none;
-    }
-    .menu a:hover { background: rgba(255,255,255,.06); color: #fff; }
-    .menu a.active { background: var(--primary); color: #fff; }
-    .menu a .count { margin-left: auto; background: rgba(255,255,255,.15); border-radius: 20px; font-size: 12px; padding: 0 8px; }
-    .menu a.active .count { background: rgba(255,255,255,.25); }
-    .menu a .count.overdue { background: var(--danger); }
-    .sidebar .logout { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.08); }
-    .sidebar .logout a { color: #f1aeb0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
-
-    /* 主区域 */
-    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .topbar {
-      background: #fff; border-bottom: 1px solid var(--border); padding: 12px 22px;
-      display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
-    }
-    .topbar .user { display: flex; align-items: center; gap: 10px; }
-    .topbar .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-    .content { padding: 20px 22px; flex: 1; }
-    .page-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
-    .section { display: none; }
-    .section.active { display: block; }
-
-    /* 二维码 */
-    .qr-wrap { text-align: center; padding: 24px; }
-    .qr-wrap img { width: 280px; height: 280px; border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 10px; }
-    .qr-url { background: #f5f7fa; border-radius: 8px; padding: 10px 14px; word-break: break-all; font-size: 13px; margin: 14px 0; color: var(--text-2); }
-    .qr-tip { color: var(--text-2); font-size: 13px; line-height: 1.9; margin-top: 14px; text-align: left; background: #f0f7ff; border-radius: 10px; padding: 14px 16px; }
-    .qr-tip b { color: var(--primary); }
-
-    /* 确认标志 */
-    .confirm-mark { display: inline-flex; align-items: center; gap: 4px; background: #e7f3ff; color: #1559a5; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
-    .confirm-mark::before { content: "✔"; }
-    .red-text { color: var(--danger); font-weight: 700; }
-    /* 默认密码提醒横幅（橙色） */
-    .overdue-banner.warn { background: linear-gradient(90deg, #e6a700, #f08c00); box-shadow: 0 2px 8px rgba(230,167,0,.3); }
-    .topbar .btn.sm { padding: 5px 12px; }
-
-    /* 移动端 */
-    @media (max-width: 820px) {
-      .sidebar { width: 62px; }
-      .sidebar .brand .s, .sidebar .brand .t { display: none; }
-      .menu a span.lbl { display: none; }
-      .menu a .count { display: none; }
-      .content { padding: 14px; }
-      .detail-grid { grid-template-columns: 1fr; }
-      .table-scroll { overflow-x: auto; }
-    }
-    .table-scroll { overflow-x: auto; }
-    table { min-width: 900px; }
-    /* 多物品行（登记/编辑） */
-    .item-row { display: grid; grid-template-columns: 1fr 1.6fr 0.7fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
-    .item-row .it-del { white-space: nowrap; }
-  </style>
+  <link rel="stylesheet" href="/css/dashboard.css">
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="t">🔐 借用登记系统</div>
-      <div class="s">钥匙 · 工具 · 标识牌</div>
-    </div>
-    <nav class="menu">
-      <a data-sec="overview" class="active"><span>📊</span><span class="lbl">总览</span></a>
-      <a data-sec="active"><span>📋</span><span class="lbl">借用目录</span><span class="count" id="menuActive"></span></a>
-      <a data-sec="inv"><span>📦</span><span class="lbl">物品管理</span></a>
-      <a data-sec="archive"><span>🗂️</span><span class="lbl">历史归档</span><span class="count" id="menuArchive"></span></a>
-      <a data-sec="qr"><span>📱</span><span class="lbl">借用二维码</span></a>
-      <a data-sec="export"><span>📤</span><span class="lbl">数据导出</span></a>
-      <a data-sec="logs" id="menuLogs" style="display:none"><span>🧾</span><span class="lbl">操作日志</span></a>
-      <a data-sec="users" id="menuUsers" style="display:none"><span>👥</span><span class="lbl">用户管理</span></a>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><img src="/mark.svg" alt=""><div><b>借用登记系统</b><small>钥匙 · 工具 · 标识牌</small></div></div>
+    <nav class="menu" aria-label="工作台导航">
+      <p>日常工作</p>
+      <button data-sec="overview" class="active"><svg class="i" aria-hidden="true"><use href="/icons.svg#grid"/></svg><span>工作台</span></button>
+      <button data-sec="active"><svg class="i" aria-hidden="true"><use href="/icons.svg#list"/></svg><span>借用目录</span><span class="count" id="menuActive"></span></button>
+      <button data-sec="archive"><svg class="i" aria-hidden="true"><use href="/icons.svg#archive"/></svg><span>历史归档</span><span class="count" id="menuArchive"></span></button>
+      <button data-sec="inv"><svg class="i" aria-hidden="true"><use href="/icons.svg#box"/></svg><span>物品管理</span></button>
+      <button data-sec="qr"><svg class="i" aria-hidden="true"><use href="/icons.svg#qr"/></svg><span>借用二维码</span></button>
+      <p>系统管理</p>
+      <button data-sec="export"><svg class="i" aria-hidden="true"><use href="/icons.svg#data"/></svg><span>数据导出</span></button>
+      <button data-sec="logs" id="menuLogs" style="display:none"><svg class="i" aria-hidden="true"><use href="/icons.svg#log"/></svg><span>操作日志</span></button>
+      <button data-sec="users" id="menuUsers" style="display:none"><svg class="i" aria-hidden="true"><use href="/icons.svg#users"/></svg><span>用户管理</span></button>
     </nav>
-    <div class="logout">
-      <a id="btnLogout">🚪 退出登录</a>
-    </div>
+    <button id="btnLogout"><svg class="i" aria-hidden="true"><use href="/icons.svg#logout"/></svg>退出登录</button>
   </aside>
-
+  <button id="shade" aria-label="关闭菜单" onclick="menuOpen(false)"></button>
   <div class="main">
-    <div class="topbar">
-      <div><b>借用登记与归还确认系统</b></div>
+    <header class="topbar">
+      <button id="navToggle" class="plain" aria-label="打开菜单" aria-controls="sidebar" aria-expanded="false" onclick="menuOpen(true)"><svg class="i" aria-hidden="true"><use href="/icons.svg#menu"/></svg></button>
+      <span id="today"></span>
       <div class="user">
-        <span id="userRole" style="font-size:12px;color:var(--text-2);"></span>
         <div class="avatar" id="userAvatar"></div>
-        <span id="userName"></span>
-        <button class="btn sm" id="btnChangePwd" title="修改当前账号的登录密码">修改密码</button>
+        <div><b id="userName"></b><small id="userRole"></small></div>
+        <button class="btn sm" id="btnChangePwd" title="修改当前账号的登录密码"><svg class="i" aria-hidden="true"><use href="/icons.svg#lock"/></svg>修改密码</button>
       </div>
-    </div>
-
+    </header>
     <div class="content">
       <!-- 默认密码提醒横幅 -->
       <div class="overdue-banner warn" id="pwdBanner" style="display:none;">
-        <span class="bell">⚠️</span>
-        <div>
-          <div>当前账号仍在使用出厂默认密码，存在安全风险</div>
-          <div class="detail">请在右上角点击「修改密码」设置新密码。</div>
-        </div>
-        <button class="btn sm" style="margin-left:auto;background:#fff;border:none;color:#9a6a00;font-weight:700;" onclick="openPwdModal()">立即修改</button>
-        <button class="close" onclick="document.getElementById('pwdBanner').style.display='none'">✕</button>
+        <svg class="i" aria-hidden="true"><use href="/icons.svg#alert"/></svg>
+        <div>请及时修改默认密码。</div>
+        <button class="btn sm" style="margin-left:auto;" onclick="openPwdModal()">立即修改</button>
+        <button class="close" aria-label="关闭提醒" onclick="document.getElementById('pwdBanner').style.display='none'">✕</button>
       </div>
 
       <!-- 数据健康提醒（损坏文件已隔离） -->
       <div class="overdue-banner warn" id="dataHealthBanner">
-        <span class="bell">🧯</span>
+        <svg class="i" aria-hidden="true"><use href="/icons.svg#alert"/></svg>
         <div>
           <div id="dataHealthTitle"></div>
           <div class="detail" id="dataHealthDetail"></div>
@@ -129,7 +56,7 @@
 
       <!-- 备份过期提醒 -->
       <div class="overdue-banner warn" id="backupStaleBanner">
-        <span class="bell">⏰</span>
+        <svg class="i" aria-hidden="true"><use href="/icons.svg#alert"/></svg>
         <div>
           <div>建议立即备份</div>
           <div class="detail" id="backupStaleDetail"></div>
@@ -138,51 +65,63 @@
 
       <!-- 全局超期提醒横幅 -->
       <div class="overdue-banner" id="overdueBanner">
-        <span class="bell">🚨</span>
+        <svg class="i" aria-hidden="true"><use href="/icons.svg#alert"/></svg>
         <div>
           <div id="overdueBannerTitle"></div>
           <div class="detail" id="overdueBannerDetail"></div>
         </div>
-        <button class="close" onclick="document.getElementById('overdueBanner').classList.remove('show')">✕</button>
+        <button class="close" aria-label="关闭提醒" onclick="document.getElementById('overdueBanner').classList.remove('show')">✕</button>
       </div>
 
       <!-- ============ 总览 ============ -->
       <section class="section active" id="sec-overview">
-        <div class="page-title">总览</div>
-        <div class="stats-grid">
-          <div class="stat-card pending"><div class="num" id="stPending">0</div><div class="lbl">待确认申请</div></div>
-          <div class="stat-card active"><div class="num" id="stActive">0</div><div class="lbl">借用中（已确认）</div></div>
-          <div class="stat-card overdue"><div class="num" id="stOverdue">0</div><div class="lbl">已超期未归还</div></div>
-          <div class="stat-card archived"><div class="num" id="stArchived">0</div><div class="lbl">已归档记录</div></div>
-          <div class="stat-card"><div class="num" id="stTotal">0</div><div class="lbl">记录总数（含归档）</div></div>
-          <div class="stat-card backup"><div class="num" id="stBackupAt">—</div><div class="lbl" id="stBackupLbl">上次备份时间</div></div>
+        <div class="overview-title">
+          <div><h1>工作台总览</h1><div class="subtitle">共 <b id="stTotal">—</b> 条借用记录 <span id="syncTime" aria-live="polite"></span></div></div>
+          <a class="btn primary" href="/borrow?register=1" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="/icons.svg#plus"/></svg>借用登记</a>
         </div>
-        <div class="card">
-          <div class="page-title" style="padding:16px 18px 0;">⚠ 超期未归还提醒</div>
-          <div id="overdueList"><div class="empty">暂无超期记录</div></div>
+        <div class="stats-grid">
+          <button class="card stat pending" onclick="viewList('pending')"><span class="stat-icon"><svg class="i" aria-hidden="true"><use href="/icons.svg#time"/></svg></span><span class="stat-label">待确认</span><b id="stPending">—</b><svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></button>
+          <button class="card stat confirmed" onclick="viewList('confirmed')"><span class="stat-icon"><svg class="i" aria-hidden="true"><use href="/icons.svg#box"/></svg></span><span class="stat-label">借用中</span><b id="stActive">—</b><svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></button>
+          <button class="card stat overdue" onclick="viewList('overdue')"><span class="stat-icon"><svg class="i" aria-hidden="true"><use href="/icons.svg#alert"/></svg></span><span class="stat-label">已超期</span><b id="stOverdue">—</b><svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></button>
+          <button class="card stat archive" onclick="viewList('archive')"><span class="stat-icon"><svg class="i" aria-hidden="true"><use href="/icons.svg#archive"/></svg></span><span class="stat-label">已归档</span><b id="stArchived">—</b><svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></button>
+        </div>
+        <div class="overview-grid">
+          <div class="card queue">
+            <div class="card-head"><h2>当前借用</h2><button class="plain" onclick="viewList('all')">查看全部 <svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></button></div>
+            <div id="queueBody"><div class="empty">正在读取记录…</div></div>
+          </div>
+          <div class="side-stack">
+            <div class="card code-card">
+              <div class="card-head"><h2>扫码登记</h2><button class="plain" onclick="navigate('qr')">管理 <svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></button></div>
+              <button id="openQR" aria-label="查看大图" onclick="navigate('qr')"><img id="miniQR" alt="借用登记二维码" width="154" height="154"></button>
+              <p>连接同一局域网后，使用手机扫码</p>
+            </div>
+            <div class="card storage-card">
+              <div class="card-head"><h2><svg class="i" aria-hidden="true"><use href="/icons.svg#check"/></svg>数据保护</h2><button class="plain" onclick="navigate('export')">查看 <svg class="i" aria-hidden="true"><use href="/icons.svg#right"/></svg></button></div>
+              <div class="storage-line">独立副本 <strong id="mirrorState">正在检查</strong></div>
+              <div class="storage-line"><span id="stBackupLbl">上次备份</span><span id="stBackupAt">—</span></div>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- ============ 借用目录 ============ -->
       <section class="section" id="sec-active">
-        <div class="page-title">借用目录 <span style="font-size:13px;color:var(--text-2);font-weight:400;">（未归还记录，红色为超期）</span></div>
+        <div class="page-title">借用目录</div>
         <div class="toolbar">
-          <input type="text" id="activeSearch" placeholder="搜索借用人/物品/单号...">
+          <input type="text" id="activeSearch" placeholder="搜索借用人、物品或单号">
           <select id="activeFilter" style="width:auto;">
             <option value="all">全部状态</option>
             <option value="pending">待确认</option>
             <option value="confirmed">已确认（借用中）</option>
             <option value="overdue">仅看超期</option>
           </select>
-          <button class="btn" onclick="loadActive()">🔄 刷新</button>
+          <button class="btn" onclick="loadActive()"><svg class="i" aria-hidden="true"><use href="/icons.svg#refresh"/></svg>刷新</button>
         </div>
-        <div class="card table-scroll">
+        <div class="card table-scroll records">
           <table>
             <thead>
-              <tr>
-                <th>借用单号</th><th>借用人</th><th>借用原因</th><th>物品</th><th>数量</th>
-                <th>借用时间</th><th>计划归还</th><th>备注</th><th>确认标志</th><th>状态</th><th>操作</th>
-              </tr>
+              <tr><th>借用人 / 单号</th><th>物品 / 数量</th><th>原因 / 备注</th><th>借用时间 / 计划归还</th><th>状态 / 确认人</th><th>操作</th></tr>
             </thead>
             <tbody id="activeBody"></tbody>
           </table>
@@ -192,13 +131,13 @@
 
       <!-- ============ 物品管理（库存） ============ -->
       <section class="section" id="sec-inv">
-        <div class="page-title">物品管理（库存） <span style="font-size:13px;color:var(--text-2);font-weight:400;">—— 借用人借用时，可用数量为 0 的物品将不可选择</span></div>
+        <div class="page-title">物品管理</div>
         <div class="toolbar">
-          <button class="btn primary" onclick="openInvAdd()">➕ 新增物品</button>
-          <button class="btn" onclick="downloadTemplate()">⬇ 下载导入模板</button>
-          <button class="btn" onclick="document.getElementById('invFile').click()">📥 导入库存 CSV</button>
+          <button class="btn primary" onclick="openInvAdd()"><svg class="i" aria-hidden="true"><use href="/icons.svg#plus"/></svg>新增物品</button>
+          <button class="btn" onclick="downloadTemplate()"><svg class="i" aria-hidden="true"><use href="/icons.svg#download"/></svg>下载导入模板</button>
+          <button class="btn" onclick="document.getElementById('invFile').click()"><svg class="i" aria-hidden="true"><use href="/icons.svg#upload"/></svg>导入库存 CSV</button>
           <input type="file" id="invFile" accept=".csv,text/csv" style="display:none;">
-          <button class="btn" onclick="loadInventory()">🔄 刷新</button>
+          <button class="btn" onclick="loadInventory()"><svg class="i" aria-hidden="true"><use href="/icons.svg#refresh"/></svg>刷新</button>
         </div>
         <div class="card">
           <div class="inv-sum" id="invSummary"></div>
@@ -224,19 +163,16 @@
 
       <!-- ============ 历史归档 ============ -->
       <section class="section" id="sec-archive">
-        <div class="page-title">历史归档（已归还/已取消，不再显示在借用目录）</div>
+        <div class="page-title">历史归档</div>
         <div class="toolbar">
           <input type="text" id="archiveSearch" placeholder="搜索借用人/物品/单号...">
-          <button class="btn" onclick="loadArchive()">🔄 刷新</button>
+          <button class="btn" onclick="loadArchive()"><svg class="i" aria-hidden="true"><use href="/icons.svg#refresh"/></svg>刷新</button>
           <button class="btn primary sm" onclick="exportCSV('archive')">导出归档记录</button>
         </div>
-        <div class="card table-scroll">
+        <div class="card table-scroll records">
           <table>
             <thead>
-              <tr>
-                <th>借用单号</th><th>借用人</th><th>借用原因</th><th>物品</th><th>数量</th>
-                <th>借用时间</th><th>实际归还/取消时间</th><th>备注</th><th>状态</th><th>确认人</th><th>借用人声明归还</th><th>操作</th>
-              </tr>
+              <tr><th>借用人 / 单号</th><th>物品 / 数量</th><th>原因 / 备注</th><th>借用时间 / 结束时间</th><th>状态 / 确认人</th><th>操作</th></tr>
             </thead>
             <tbody id="archiveBody"></tbody>
           </table>
@@ -254,7 +190,7 @@
           <div class="toolbar" style="justify-content:center;">
             <input type="text" id="qrBase" placeholder="访问地址（默认自动检测本机局域网 IP）" style="max-width:420px;">
             <button class="btn primary" onclick="genQR()">生成 / 刷新二维码</button>
-            <button class="btn" onclick="printQR()">🖨 打印二维码</button>
+            <button class="btn" onclick="printQR()">打印二维码</button>
           </div>
           <div class="qr-tip">
             <b>使用说明：</b><br>
@@ -269,25 +205,29 @@
 
       <!-- ============ 数据导出 ============ -->
       <section class="section" id="sec-export">
-        <div class="page-title">数据导出（CSV，可用 Excel 打开）</div>
+        <div class="page-title">数据导出与备份</div>
+        <div class="card storage-info" id="storageInfo" hidden>
+          <h2><svg class="i" aria-hidden="true"><use href="/icons.svg#check"/></svg>存储位置</h2>
+          <p id="storageNote"></p>
+          <dl><dt>当前数据</dt><dd id="dataDir"></dd><dt>独立副本</dt><dd id="mirrorDir"></dd></dl>
+          <p>重装系统或更换电脑前，请下载全部数据备份并另存到其他设备。</p>
+        </div>
         <div class="card" style="padding:20px;">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
-            <button class="btn primary" style="justify-content:center;padding:18px;" onclick="exportCSV('all')">📄 导出全部借用记录</button>
-            <button class="btn" style="justify-content:center;padding:18px;" onclick="exportCSV('active')">📄 导出当前借用中记录</button>
-            <button class="btn" style="justify-content:center;padding:18px;" onclick="exportCSV('archive')">📄 导出归档记录</button>
-            <button class="btn" id="btnBackup" style="justify-content:center;padding:18px;display:none;" onclick="location.href='/api/backup'">💾 备份全部数据（管理员）</button>
-            <button class="btn" id="btnRestore" style="justify-content:center;padding:18px;display:none;" onclick="restoreBackup()">📥 还原数据（管理员）</button>
+          <div class="export-actions">
+            <button class="btn primary" style="justify-content:center;padding:18px;" onclick="exportCSV('all')"><svg class="i" aria-hidden="true"><use href="/icons.svg#download"/></svg>导出全部借用记录</button>
+            <button class="btn" style="justify-content:center;padding:18px;" onclick="exportCSV('active')"><svg class="i" aria-hidden="true"><use href="/icons.svg#download"/></svg>导出当前借用中记录</button>
+            <button class="btn" style="justify-content:center;padding:18px;" onclick="exportCSV('archive')"><svg class="i" aria-hidden="true"><use href="/icons.svg#download"/></svg>导出归档记录</button>
+            <button class="btn" id="btnBackup" style="justify-content:center;padding:18px;display:none;" onclick="location.href='/api/backup'"><svg class="i" aria-hidden="true"><use href="/icons.svg#data"/></svg>备份全部数据</button>
+            <button class="btn" id="btnRestore" style="justify-content:center;padding:18px;display:none;" onclick="restoreBackup()"><svg class="i" aria-hidden="true"><use href="/icons.svg#upload"/></svg>还原数据</button>
           </div>
           <input type="file" id="restoreFile" accept=".json,application/json" style="display:none;">
           <div class="qr-tip" style="margin-top:18px;">
-            导出文件为 CSV 格式（UTF-8 带 BOM），使用 Excel / WPS 直接打开即可正常显示中文。
-            导出的字段包含：借用单号、借用人、物品类型、物品名称、数量、借用时间、计划归还时间、实际归还时间、状态、确认人、确认时间、归还人、是否超期、备注、创建时间。<br>
-            <b>数据备份与还原</b>（仅管理员）：点击「备份全部数据」可下载包含账号、借用记录、库存的 JSON 备份文件，建议定期备份；需要恢复时点击「还原数据」选择该备份文件即可一键恢复，还原前系统会自动把当前数据备份到 <code>data/restore-backup-时间戳/</code> 目录，操作安全可逆。
+            CSV 适合用 Excel 或 WPS 查看。管理员可下载包含账号、借用记录和库存的完整 JSON 备份。还原前会自动保存当前文件。
           </div>
         </div>
-        <!-- ⏰ 自动备份设置（管理员） -->
+        <!-- 自动备份设置 -->
         <div class="card" id="backupCard" style="display:none;padding:20px;margin-top:16px;">
-          <div class="page-title" style="padding:0 0 6px;">⏰ 自动备份设置（管理员）</div>
+          <div class="page-title" style="padding:0 0 6px;">自动备份设置（管理员）</div>
           <div style="font-size:13px;color:var(--text-2);margin-bottom:14px;">
             系统按设定时间把账号、借用记录、库存打包备份到服务器 <code>data/backups/</code>：JSON 可直接还原，CSV 可用 Excel 打开；错过计划时间会在服务下次启动时补做一次。
           </div>
@@ -309,9 +249,9 @@
             <label class="bk-item">保留份数 <input type="number" id="bkKeep" class="bk-num" min="1" max="100" step="1" value="12"></label>
           </div>
           <div class="toolbar" style="margin-bottom:4px;">
-            <button class="btn primary" onclick="saveBackupSettings()">💾 保存自动备份设置</button>
-            <button class="btn ok" onclick="runBackupNow()">💾 立即备份</button>
-            <button class="btn" onclick="loadBackupSettings()">🔄 刷新</button>
+            <button class="btn primary" onclick="saveBackupSettings()"><svg class="i" aria-hidden="true"><use href="/icons.svg#data"/></svg>保存自动备份设置</button>
+            <button class="btn ok" onclick="runBackupNow()"><svg class="i" aria-hidden="true"><use href="/icons.svg#data"/></svg>立即备份</button>
+            <button class="btn" onclick="loadBackupSettings()"><svg class="i" aria-hidden="true"><use href="/icons.svg#refresh"/></svg>刷新</button>
           </div>
           <div class="page-title" style="padding:14px 0 6px;font-size:15px;">备份记录
             <span style="font-size:12px;color:var(--text-2);font-weight:400;">（最新在前，仅显示服务器备份目录中的文件）</span>
@@ -336,9 +276,9 @@
           <select id="logActor" style="width:auto;"><option value="">全部成员</option></select>
           <select id="logAction" style="width:auto;"><option value="">全部操作</option></select>
           <input type="text" id="logKeyword" placeholder="搜索单号/对象/详情/IP...">
-          <button class="btn primary" onclick="loadLogs(1)">🔍 查询</button>
+          <button class="btn primary" onclick="loadLogs(1)"><svg class="i" aria-hidden="true"><use href="/icons.svg#search"/></svg>查询</button>
           <button class="btn" onclick="resetLogFilter()">重置</button>
-          <button class="btn" onclick="exportLogs()">⬇ 导出日志 CSV</button>
+          <button class="btn" onclick="exportLogs()"><svg class="i" aria-hidden="true"><use href="/icons.svg#download"/></svg>导出日志 CSV</button>
         </div>
         <div class="card table-scroll">
           <table>
@@ -356,11 +296,11 @@
         </div>
       </section>
 
-      <!-- ============ 用户管理（管理员） ============ -->
+      <!-- ============ 用户管理 ============ -->
       <section class="section" id="sec-users">
         <div class="page-title">用户管理（管理员）</div>
         <div class="toolbar">
-          <button class="btn primary" onclick="openUserModal()">➕ 新增用户</button>
+          <button class="btn primary" onclick="openUserModal()"><svg class="i" aria-hidden="true"><use href="/icons.svg#plus"/></svg>新增用户</button>
         </div>
         <div class="card table-scroll">
           <table style="min-width:700px;">
@@ -489,10 +429,6 @@
       const lines = arr.map(it => (inline ? esc(it.itemType) + '·' + esc(it.itemName) + '×' + it.quantity : '&nbsp;· ' + esc(it.itemType) + ' - ' + esc(it.itemName) + ' × ' + it.quantity + '<br>'));
       return lines.join(inline ? '；' : '');
     }
-    function itemsCount(b) {
-      const arr = (b.items && b.items.length) ? b.items : [b];
-      return arr.reduce((s, it) => s + (Number(it.quantity) || 1), 0);
-    }
     function trunc(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
 
     function showToast(msg, type) {
@@ -506,7 +442,7 @@
     function closeModal(id) { $('#' + id).classList.remove('show'); }
     function api(url, opts) {
       return fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts || {}))
-        .then(async res => { const d = await res.json().catch(() => ({})); if (!res.ok) throw new Error(d.error || '请求失败'); return d; });
+        .then(async res => { const d = await res.json().catch(() => ({})); if (res.status === 401) location.replace('/login.html'); if (!res.ok) throw new Error(d.error || '请求失败'); return d; });
     }
 
     /* ============ 登录态 ============ */
@@ -514,7 +450,7 @@
       try {
         const d = await api('/api/me');
         currentUser = d.user;
-        $('#userName').textContent = currentUser.displayName + '（' + (currentUser.role === 'admin' ? '管理员' : '运行人员') + '）';
+        $('#userName').textContent = currentUser.displayName;
         $('#userAvatar').textContent = currentUser.displayName.slice(0, 1);
         $('#userRole').textContent = currentUser.role === 'admin' ? '管理员' : '运行人员';
         if (currentUser.role === 'admin') {
@@ -525,9 +461,8 @@
           $('#backupCard').style.display = 'block';
         }
         if (d.mustChangePassword) $('#pwdBanner').style.display = 'flex';
-        loadStats(); loadActive(); loadArchive();
-        if (currentUser.role === 'admin') loadUsers();
-        loadInventory();
+        $('#today').textContent = new Date().toLocaleDateString('zh-CN', { month:'long', day:'numeric', weekday:'long' });
+        loadStats(); loadActive();
         genQR();
         setInterval(() => {
           loadStats(); loadActive(); // 多人值守时自动同步最新数据
@@ -571,12 +506,35 @@
     }
 
     /* ============ 菜单切换 ============ */
-    document.querySelectorAll('.menu a').forEach(a => {
+    function menuOpen(open) {
+      document.body.classList.toggle('menu-open', open);
+      $('#navToggle').setAttribute('aria-expanded', open);
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        menuOpen(false);
+        const modal = document.querySelector('.modal-mask.show');
+        if (modal) modal.id === 'invModal' ? closeInvModal() : closeModal(modal.id);
+      }
+    });
+    function navigate(sec) {
+      document.querySelector('.menu [data-sec="' + sec + '"]').click();
+    }
+    function viewList(filter) {
+      if (filter === 'archive') { $('#archiveSearch').value = ''; navigate('archive'); return; }
+      $('#activeSearch').value = '';
+      $('#activeFilter').value = filter;
+      navigate('active');
+    }
+    document.querySelectorAll('.menu button').forEach(a => {
       a.addEventListener('click', () => {
-        document.querySelectorAll('.menu a').forEach(x => x.classList.remove('active'));
+        menuOpen(false);
+        window.scrollTo(0,0);
+        document.querySelectorAll('.menu button').forEach(x => x.classList.remove('active'));
         a.classList.add('active');
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
         $('#sec-' + a.dataset.sec).classList.add('active');
+        if (a.dataset.sec === 'overview') { loadStats(); loadActive(); }
         if (a.dataset.sec === 'archive') loadArchive();
         if (a.dataset.sec === 'users') loadUsers();
         if (a.dataset.sec === 'qr') genQR();
@@ -600,19 +558,11 @@
         $('#menuArchive').textContent = d.archived;
         $('#stTotal').textContent = (d.total === undefined || d.total === null) ? '—' : d.total;
         renderDataHealth(d);
-        // 渲染总览页超期列表
-        const ol = $('#overdueList');
-        if (d.overdueList && d.overdueList.length) {
-          ol.innerHTML = '<table style="min-width:0;"><thead><tr><th>借用单号</th><th>借用人</th><th>物品</th><th>数量</th><th>计划归还</th><th>操作</th></tr></thead><tbody>' +
-            d.overdueList.map(b => '<tr class="row-overdue"><td>' + esc(b.no) + '</td><td><b>' + esc(b.borrowerName) + '</b></td><td>' + itemsHtml(b, { inline: true }) + '</td><td>' + itemsCount(b) + '</td><td><span class="red-text">' + fmt(b.plannedReturnTime) + '</span></td><td><button class="btn sm" onclick="showDetail(\'' + b.id + '\')">详情</button></td></tr>').join('') +
-            '</tbody></table>';
-        } else {
-          ol.innerHTML = '<div class="empty">暂无超期记录</div>';
-        }
+        $('#syncTime').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', {hour12:false});
         if (d.overdue > 0) {
           $('#menuActive').classList.add('overdue');
-          $('#overdueBannerTitle').textContent = '🚨 有 ' + d.overdue + ' 笔借用已超期未归还！请尽快处理';
-          const names = d.overdueList.map(b => b.no + '（' + b.borrowerName + '·' + itemsHtml(b, { inline: true }) + '，应还 ' + fmt(b.plannedReturnTime) + '）').join('；');
+          $('#overdueBannerTitle').textContent = '有 ' + d.overdue + ' 笔借用已超期未归还！请尽快处理';
+          const names = d.overdueList.slice(0,3).map(b => b.borrowerName + ' · 应还 ' + shortTime(b.plannedReturnTime)).join('，');
           $('#overdueBannerDetail').textContent = names.slice(0, 200);
           $('#overdueBanner').classList.add('show');
           // 浏览器通知
@@ -626,7 +576,13 @@
           $('#overdueBanner').classList.remove('show');
           lastOverdueIds = [];
         }
-      } catch (e) {}
+      } catch (e) {
+        $('#dataHealthTitle').textContent = '无法更新借用统计';
+        $('#dataHealthDetail').textContent = e.message;
+        $('#dataHealthBanner').classList.add('show');
+        $('#mirrorState').textContent = '待检查';
+        $('#syncTime').textContent = '更新失败';
+      }
     }
     function tryNotify(title, body) {
       if (!('Notification' in window)) return;
@@ -638,56 +594,80 @@
     let activeList = [];
     async function loadActive() {
       try {
-        const d = await api('/api/borrows?scope=active');
+        const d = await api('/api/borrows?scope=active&summary=1');
         activeList = d.list;
         renderActive();
-      } catch (e) { showToast(e.message, 'err'); }
+        renderQueue();
+      } catch (e) {
+        $('#queueBody').innerHTML = '<div class="empty red-text">借用记录读取失败，请检查数据状态。</div>';
+        $('#activeEmpty').textContent = '刷新失败，当前记录可能不是最新数据。';
+        $('#activeEmpty').style.display = 'block';
+        showToast(e.message, 'err');
+      }
+    }
+    function matchesSearch(b, keyword) {
+      return !keyword || [b.no, b.borrowerName, b.borrowReason, b.borrowNote,
+        ...(b.items || [b]).flatMap(it => [it.itemType, it.itemName])
+      ].join(' ').toLowerCase().includes(keyword);
+    }
+    function shortTime(value) {
+      if (!value) return '—';
+      const d = new Date(value);
+      if (isNaN(d)) return '—';
+      const pad = n => String(n).padStart(2, '0');
+      return pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+    function statusHtml(b) {
+      const st = statusMap[b.status] || ['待核查', 'badge'];
+      const declared = b.borrowerReturn?.confirmed;
+      return '<span class="' + st[1] + '">' + st[0] + '</span>' +
+        (b.overdue ? ' <span class="badge overdue">已超期</span>' : '') +
+        (declared ? '<small class="declared">已声明归还 · ' + shortTime(b.borrowerReturn.at) + '</small>' : '');
+    }
+    function recordButtons(b, archive, compact) {
+      const action = (fn, label, cls = '') => '<button class="btn sm ' + cls + '" onclick="' + fn + '(\'' + esc(b.id) + '\')">' + label + '</button>';
+      let actions = action('showDetail', '详情');
+      if (archive) {
+        if (currentUser.role === 'admin') actions += action('delRecord','删除','danger');
+      } else {
+        if (b.status === 'pending') actions += action('confirmBorrow','确认借用','primary');
+        if (b.status === 'confirmed') actions += action('returnBorrow','归还确认','ok');
+        if (!compact) {
+          actions += action('openEdit','修改');
+          if (b.status === 'pending') actions += action('openCancel','取消','danger');
+        }
+      }
+      return '<div class="actions">' + actions + '</div>';
+    }
+    function recordRow(b, archive = false) {
+      const ended = b.returnedAt || (b.status === 'cancelled' && b.updatedAt);
+      const note = b.cancelReason || b.borrowNote || b.operatorNote;
+      return '<tr class="' + (b.overdue ? 'row-overdue' : '') + '">' +
+        '<td><b>' + esc(b.borrowerName) + '</b><small>' + esc(b.no) + '</small></td>' +
+        '<td>' + itemsHtml(b) + '</td>' +
+        '<td>' + esc(trunc(b.borrowReason || '—', 25)) + (note ? '<small>' + esc(trunc(note, 25)) + '</small>' : '') + '</td>' +
+        '<td><span class="t">' + fmt(b.borrowTime) + '</span><small>' +
+        (archive ? (fmt(ended) || '—') : fmt(b.plannedReturnTime)) + '</small></td>' +
+        '<td>' + statusHtml(b) + (b.confirmedBy ? '<small>' + esc(b.confirmedBy) + ' · ' + shortTime(b.confirmedAt) + '</small>' : '') + '</td>' +
+        '<td>' + recordButtons(b, archive) + '</td></tr>';
+    }
+    function renderQueue() {
+      const rank = b => b.overdue ? 0 : b.borrowerReturn?.confirmed ? 1 : b.status === 'pending' ? 2 : 3;
+      const rows = activeList.slice().sort((a,b) => rank(a)-rank(b) || new Date(a.plannedReturnTime)-new Date(b.plannedReturnTime)).slice(0, 6);
+      $('#queueBody').innerHTML = rows.length ? rows.map(b =>
+        '<div class="queue-item"><div class="who"><b>' + esc(b.borrowerName) + '</b>' + statusHtml(b) + '</div>' +
+        '<div class="what">' + itemsHtml(b, {inline:true}) + '</div><small class="' + (b.overdue ? 'red-text' : '') + '">应还 ' +
+        shortTime(b.plannedReturnTime) + '</small>' + recordButtons(b, false, true) + '</div>'
+      ).join('') : '<div class="empty queue-empty"><div class="paper"><svg class="i" aria-hidden="true"><use href="/icons.svg#list"/></svg></div><b>暂无待处理的借用</b><p>新申请和待归还的物品会显示在这里</p></div>';
     }
     function renderActive() {
       const kw = $('#activeSearch').value.trim().toLowerCase();
-      const f = $('#activeFilter').value;
-      let list = activeList.filter(b => {
-        if (f === 'pending' && b.status !== 'pending') return false;
-        if (f === 'confirmed' && b.status !== 'confirmed') return false;
-        if (f === 'overdue' && !b.overdue) return false;
-        if (kw && !(b.borrowerName + b.itemName + b.no + b.itemType).toLowerCase().includes(kw)) return false;
-        return true;
-      });
+      const filter = $('#activeFilter').value;
+      const list = activeList.filter(b => matchesSearch(b, kw) &&
+        (filter === 'all' || (filter === 'overdue' ? b.overdue : b.status === filter)));
       $('#activeEmpty').style.display = list.length ? 'none' : 'block';
-      $('#activeBody').innerHTML = list.map(b => {
-        const st = statusMap[b.status];
-        const overdueBadge = b.overdue ? '<span class="badge overdue" style="margin-left:4px;">⏰ 已超期</span>' : '';
-        const brMark = (b.borrowerReturn && b.borrowerReturn.confirmed)
-          ? '<div class="borrower-ret-mark">🙋 借用人已声明归还 · ' + fmt(b.borrowerReturn.at) + '</div>'
-          : '';
-        let confirmMark = '<span style="color:var(--text-2);">—</span>';
-        if (b.status === 'confirmed') {
-          confirmMark = '<span class="confirm-mark">' + esc(b.confirmedBy) + '</span><div style="font-size:11px;color:#1559a5;">' + fmt(b.confirmedAt) + '</div>';
-        }
-        let actions = '<div class="actions">';
-        actions += '<button class="btn sm" onclick="showDetail(\'' + b.id + '\')">详情</button>';
-        if (b.status === 'pending') {
-          actions += '<button class="btn sm ok" onclick="confirmBorrow(\'' + b.id + '\')">✔ 确认借用</button>';
-          actions += '<button class="btn sm" onclick="openEdit(\'' + b.id + '\')">修改</button>';
-          actions += '<button class="btn sm danger" onclick="openCancel(\'' + b.id + '\')">取消</button>';
-        } else if (b.status === 'confirmed') {
-          actions += '<button class="btn sm ok" onclick="returnBorrow(\'' + b.id + '\')">↩ 归还确认</button>';
-          actions += '<button class="btn sm" onclick="openEdit(\'' + b.id + '\')">修改</button>';
-        }
-        actions += '</div>';
-        return '<tr class="' + (b.overdue ? 'row-overdue' : '') + '">' +
-          '<td>' + esc(b.no) + '</td>' +
-          '<td><b>' + esc(b.borrowerName) + '</b></td>' +
-          '<td>' + esc(b.borrowReason || '—') + '</td>' +
-          '<td>' + itemsHtml(b) + '</td>' +
-          '<td>' + itemsCount(b) + '</td>' +
-          '<td class="t">' + fmt(b.borrowTime) + '</td>' +
-          '<td class="t">' + (b.overdue ? '<span class="red-text">' + fmt(b.plannedReturnTime) + '</span>' : fmt(b.plannedReturnTime)) + '</td>' +
-          '<td style="max-width:160px;">' + (b.borrowNote ? '<span title="' + esc(b.borrowNote) + '">' + esc(trunc(b.borrowNote, 20)) + '</span>' : '—') + '</td>' +
-          '<td>' + confirmMark + '</td>' +
-          '<td><span class="' + st[1] + '">' + st[0] + '</span>' + overdueBadge + brMark + '</td>' +
-          '<td>' + actions + '</td></tr>';
-      }).join('');
+      $('#activeEmpty').textContent = kw || filter !== 'all' ? '没有符合条件的记录，请更换关键词或筛选条件。' : '暂无借用记录';
+      $('#activeBody').innerHTML = list.map(b => recordRow(b)).join('');
     }
     $('#activeSearch').addEventListener('input', renderActive);
     $('#activeFilter').addEventListener('change', renderActive);
@@ -704,7 +684,7 @@
       if (!confirm('确认物品已归还？确认后记录将自动归档，不再显示在借用目录。')) return;
       api('/api/borrows/' + id + '/return', { method: 'POST' }).then(d => {
         showToast('归还确认成功，记录已归档', 'ok');
-        loadActive(); loadArchive(); loadStats();
+        loadActive(); loadStats();
       }).catch(e => showToast(e.message, 'err'));
     }
     function openCancel(id) {
@@ -714,23 +694,21 @@
     }
     function doCancel() {
       api('/api/borrows/' + window._cancelId + '/cancel', { method: 'POST', body: JSON.stringify({ reason: $('#cancelReason').value.trim() }) })
-        .then(d => { closeModal('cancelModal'); showToast('已取消/驳回，记录归档', 'ok'); loadActive(); loadArchive(); loadStats(); })
+        .then(d => { closeModal('cancelModal'); showToast('已取消/驳回，记录归档', 'ok'); loadActive(); loadStats(); })
         .catch(e => showToast(e.message, 'err'));
     }
 
     /* ============ 详情 ============ */
-    let detailCache = {};
     async function showDetail(id) {
       try {
-        let b = detailCache[id] || activeList.find(x => x.id === id) || (await api('/api/borrows/' + id)).record;
-        detailCache[id] = b;
+        const b = (await api('/api/borrows/' + encodeURIComponent(id))).record;
         const st = statusMap[b.status] || ['', ''];
         const hist = (b.history || []).map(h =>
           '<div class="h-item"><div class="ha">' + esc(h.action) + '（' + esc(h.by) + '）</div><div class="ht">' + fmt(h.at) + (h.note ? ' · ' + esc(h.note) : '') + '</div></div>').join('');
         $('#detailBody').innerHTML =
           '<div class="detail-grid">' +
           '<div class="item"><div class="k">借用单号</div><div class="v">' + esc(b.no) + '</div></div>' +
-          '<div class="item"><div class="k">状态</div><div class="v"><span class="' + st[1] + '">' + st[0] + '</span>' + (b.overdue ? ' <span class="badge overdue">⏰ 已超期</span>' : '') + '</div></div>' +
+          '<div class="item"><div class="k">状态</div><div class="v"><span class="' + st[1] + '">' + st[0] + '</span>' + (b.overdue ? ' <span class="badge overdue">已超期</span>' : '') + '</div></div>' +
           '<div class="item"><div class="k">借用人</div><div class="v">' + esc(b.borrowerName) + '</div></div>' +
           '<div class="item"><div class="k">借用原因</div><div class="v">' + esc(b.borrowReason || '—') + '</div></div>' +
           '<div class="item"><div class="k">物品清单</div><div class="v">' + itemsHtml(b) + '</div></div>' +
@@ -763,8 +741,8 @@
       row.className = 'item-row';
       const sel = '<select class="it-type"><option value="">类型</option>' +
         EDIT_TYPES.map(t => '<option value="' + t + '"' + (data.itemType === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
-      const custom = '<input class="it-custom" placeholder="其他类型" style="display:none;" value="' + esc(data.custom || '') + '">';
-      const name = '<input class="it-name" placeholder="物品名称" maxlength="50" value="' + esc(data.itemName || '') + '">';
+      const custom = '<input type="text" class="it-custom" placeholder="其他类型" style="display:none;" value="' + esc(data.custom || '') + '">';
+      const name = '<input type="text" class="it-name" placeholder="物品名称" maxlength="50" value="' + esc(data.itemName || '') + '">';
       const qty = '<input class="it-qty" type="number" value="' + (data.quantity || 1) + '" min="1" max="999" step="1">';
       row.innerHTML = sel + custom + name + qty + '<button type="button" class="btn sm danger it-del">删除</button>';
       const s = row.querySelector('.it-type');
@@ -781,7 +759,7 @@
         const type = row.querySelector('.it-type').value;
         const custom = row.querySelector('.it-custom').value.trim();
         const name = row.querySelector('.it-name').value.trim();
-        const qty = parseInt(row.querySelector('.it-qty').value, 10);
+        const qty = Number(row.querySelector('.it-qty').value);
         const finalType = type === '其他' ? (custom || '其他') : type;
         if (finalType && name && Number.isInteger(qty) && qty >= 1) out.push({ itemType: finalType, itemName: name, quantity: qty });
       });
@@ -835,39 +813,23 @@
     let archiveShown = ARCHIVE_PAGE_SIZE;
     async function loadArchive() {
       try {
-        const d = await api('/api/borrows?scope=archive');
+        const d = await api('/api/borrows?scope=archive&summary=1');
         archiveList = d.list;
-        archiveShown = ARCHIVE_PAGE_SIZE; // 重新拉取时重置分页
         renderArchive();
       } catch (e) { showToast(e.message, 'err'); }
     }
     function renderArchive() {
       const kw = $('#archiveSearch').value.trim().toLowerCase();
-      const filtered = kw ? archiveList.filter(b => (b.borrowerName + b.no + itemsHtml(b, { inline: true })).toLowerCase().includes(kw)) : archiveList;
+      const filtered = archiveList.filter(b => matchesSearch(b, kw));
       const list = filtered.slice(0, archiveShown);
       $('#archiveEmpty').style.display = list.length ? 'none' : 'block';
-      $('#archiveBody').innerHTML = list.map(b => {
-        const st = statusMap[b.status];
-        const del = currentUser.role === 'admin' ? '<button class="btn sm danger" onclick="delRecord(\'' + b.id + '\')">删除</button>' : '';
-        return '<tr>' +
-          '<td>' + esc(b.no) + '</td>' +
-          '<td>' + esc(b.borrowerName) + '</td>' +
-          '<td>' + esc(b.borrowReason || '—') + '</td>' +
-          '<td>' + itemsHtml(b) + '</td>' +
-          '<td>' + itemsCount(b) + '</td>' +
-          '<td class="t">' + fmt(b.borrowTime) + '</td>' +
-          '<td class="t">' + (b.status === 'returned' ? fmt(b.returnedAt) : '—') + '</td>' +
-          '<td style="max-width:180px;">' + (b.borrowNote ? '<span title="' + esc(b.borrowNote) + '">' + esc(trunc(b.borrowNote, 22)) + '</span>' : '—') + '</td>' +
-          '<td><span class="' + st[1] + '">' + st[0] + '</span>' + (b.cancelReason ? '<div style="font-size:11px;color:var(--text-2);">' + esc(b.cancelReason) + '</div>' : '') + '</td>' +
-          '<td>' + esc(b.confirmedBy || '—') + '</td>' +
-          '<td>' + (b.borrowerReturn && b.borrowerReturn.confirmed ? fmt(b.borrowerReturn.at) : '—') + '</td>' +
-          '<td><div class="actions"><button class="btn sm" onclick="showDetail(\'' + b.id + '\')">详情</button>' + del + '</div></td></tr>';
-      }).join('') +
+      $('#archiveEmpty').textContent = kw ? '没有匹配的归档记录' : '暂无归档记录';
+      $('#archiveBody').innerHTML = list.map(b => recordRow(b, true)).join('') +
         (filtered.length > archiveShown
-          ? '<tr><td colspan="12" style="text-align:center;padding:12px;color:var(--text-2);">已显示前 ' + archiveShown + ' 条（共 ' + filtered.length + ' 条）<button class="btn sm" style="margin-left:10px;" onclick="archiveShown += ' + ARCHIVE_PAGE_SIZE + ';renderArchive()">显示更多</button></td></tr>'
+          ? '<tr><td colspan="6" style="text-align:center;padding:12px;color:var(--text-2);">已显示前 ' + archiveShown + ' 条（共 ' + filtered.length + ' 条）<button class="btn sm" style="margin-left:10px;" onclick="archiveShown += ' + ARCHIVE_PAGE_SIZE + ';renderArchive()">显示更多</button></td></tr>'
           : '');
     }
-    $('#archiveSearch').addEventListener('input', renderArchive);
+    $('#archiveSearch').addEventListener('input', () => { archiveShown = ARCHIVE_PAGE_SIZE; renderArchive(); });
     function delRecord(id) {
       if (!confirm('确认删除该归档记录？此操作不可恢复！')) return;
       api('/api/borrows/' + id, { method: 'DELETE' }).then(() => { showToast('已删除', 'ok'); loadArchive(); loadStats(); })
@@ -1014,11 +976,13 @@
         return showToast('备份文件格式不正确：缺少 users/borrows/inventory 数据', 'err');
       }
       const summary = '用户 ' + data.users.length + ' 个、借用记录 ' + data.borrows.length + ' 条、库存 ' + data.inventory.length + ' 项';
-      if (!confirm('确认要从该备份还原数据？\n\n' + summary + '\n\n还原后当前全部数据将被备份文件的版本覆盖。\n（还原前系统会自动将当前数据备份到 data/restore-backup-时间戳/）\n此操作不可撤销，是否继续？')) return;
+      const when = data.exportedAt ? '备份时间 ' + fmt(data.exportedAt) + '\n' : '';
+      if (!confirm('还原将替换当前账号、借用记录和库存。\n\n' + when + summary +
+        '\n当前借用记录 ' + $('#stTotal').textContent + ' 条\n\n系统会先保留原文件。还原后需要使用备份中的账号重新登录，是否继续？')) return;
       try {
         const d = await api('/api/restore', { method: 'POST', body: JSON.stringify(data) });
         showToast('还原成功：' + d.restored.users + ' 用户 / ' + d.restored.borrows + ' 记录 / ' + d.restored.inventory + ' 库存项', 'ok');
-        setTimeout(() => location.reload(), 800);
+        setTimeout(() => location.replace('/login.html'), 800);
       } catch (e) {
         showToast(e.message, 'err');
       }
@@ -1030,6 +994,7 @@
         const base = $('#qrBase').value.trim();
         const d = await api('/api/qrcode' + (base ? '?base=' + encodeURIComponent(base) : ''));
         $('#qrImg').src = d.qrDataUrl;
+        $('#miniQR').src = d.qrDataUrl;
         $('#qrUrl').textContent = d.url;
       } catch (e) { showToast(e.message, 'err'); }
     }
@@ -1046,15 +1011,15 @@
         '<style>' +
         'body{margin:0;padding:0;font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;background:#eef1f6;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
         '.sheet{max-width:470px;margin:26px auto;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(30,60,120,.14);padding:30px 32px;}' +
-        '.head{display:flex;align-items:center;gap:12px;border-bottom:3px solid #2b6ef2;padding-bottom:16px;}' +
-        '.logo{width:46px;height:46px;border-radius:12px;flex:0 0 auto;background:linear-gradient(135deg,#2b6ef2,#5b9bff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;}' +
+        '.head{display:flex;align-items:center;gap:12px;border-bottom:3px solid #08786a;padding-bottom:16px;}' +
+        '.logo{width:46px;height:46px;border-radius:12px;flex:0 0 auto;background:linear-gradient(135deg,#08786a,#28ad94);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;}' +
         '.head h1{margin:0;font-size:21px;color:#1c2b3a;letter-spacing:1px;}' +
         '.head .sub{font-size:12px;color:#8b95a7;margin-top:3px;}' +
         '.qr-box{text-align:center;margin:24px 0 12px;}' +
         '.qr-box img{width:320px;height:320px;padding:14px;background:#fff;border:1px solid #e3e8f0;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);}' +
         '.qr-hint{text-align:center;color:#66707f;font-size:14px;margin-bottom:18px;}' +
         '.steps{background:#f4f8ff;border:1px solid #dfe9ff;border-radius:12px;padding:14px 18px;}' +
-        '.steps .t{color:#2b6ef2;font-weight:bold;font-size:14px;}' +
+        '.steps .t{color:#08786a;font-weight:bold;font-size:14px;}' +
         '.steps ol{margin:8px 0 0 20px;padding:0;color:#49566a;font-size:13px;line-height:2;}' +
         '.foot{margin-top:20px;border-top:1px dashed #d9e0ea;padding-top:14px;text-align:center;color:#97a0b0;font-size:11px;word-break:break-all;line-height:1.8;}' +
         '@media print{body{background:#fff}.sheet{margin:0 auto;box-shadow:none;border-radius:0}}' +
@@ -1128,21 +1093,23 @@
       const h = d.dataHealth || {};
       const qn = Number(h.quarantineCount) || 0;
       const dh = $('#dataHealthBanner');
-      if (qn > 0) {
-        $('#dataHealthTitle').textContent = '⚠️ 检测到 ' + qn + ' 个损坏的数据文件，已自动隔离';
-        $('#dataHealthDetail').textContent = '损坏文件已复制到 data/quarantine/ 目录留证，系统已尝试用 .bak 自动恢复；当前借用记录文件 '
-          + fmtSize(h.borrowsBytes) + '。请勿删除 quarantine 目录，并尽快执行一次备份。';
-        dh.classList.add('show');
-      } else {
-        dh.classList.remove('show');
-      }
+      const problem = h.warning || (!h.mirrored && '独立副本未就绪，请检查存储目录。');
+      $('#mirrorState').textContent = problem ? '请检查' : '已同步';
+      $('#mirrorState').classList.toggle('red-text', !!problem);
+      const recovered = h.recoveries || [];
+      const labels = { 'borrows.json': '借用记录', 'users.json': '账号', 'inventory.json': '库存' };
+      dh.classList.toggle('show', !!(problem || recovered.length || qn));
+      $('#dataHealthTitle').textContent = problem || (recovered.length ? '已自动恢复数据，请核对记录' : '存在隔离文件');
+      $('#dataHealthDetail').textContent = recovered.map(r => (labels[r.file] || r.file) +
+        ' ' + r.count + ' 条（来源 ' + r.from + '）').join('，') +
+        (qn ? ' 已保留 ' + qn + ' 份异常文件，请核对数据并备份。' : '');
       const bAt = d.lastBackupAt || null;
-      $('#stBackupAt').textContent = bAt ? fmt(bAt) : '从未备份';
-      $('#stBackupLbl').textContent = '上次备份时间' + (d.lastBackupOk === false ? '（上次失败）' : '');
+      $('#stBackupAt').textContent = bAt ? shortTime(bAt) : '从未备份';
+      $('#stBackupLbl').textContent = bAt && !d.lastBackupOk ? '上次备份失败' : '上次备份';
       const t = bAt ? new Date(bAt).getTime() : NaN;
       const stale = !Number.isFinite(t) || (Date.now() - t) > 14 * 86400000;
-      if (stale) {
-        $('#backupStaleDetail').textContent = bAt
+      if (stale || !d.lastBackupOk) {
+        $('#backupStaleDetail').textContent = bAt && !d.lastBackupOk ? '上次备份失败，请检查磁盘并重新备份。' : bAt
           ? ('上次备份时间 ' + fmt(bAt) + '，已超过 14 天，建议立即到「数据导出」页执行一次备份。')
           : '尚未执行过任何备份，建议立即到「数据导出」页执行一次备份。';
         $('#backupStaleBanner').classList.add('show');
@@ -1285,6 +1252,11 @@
       if (!currentUser || currentUser.role !== 'admin') return;
       try {
         const d = await api('/api/backup/settings');
+        $('#storageInfo').hidden = false;
+        $('#dataDir').textContent = d.storage.dataDir;
+        $('#mirrorDir').textContent = d.storage.mirrorDir;
+        $('#storageNote').textContent = d.storage.writeWarning || d.storage.lastReadError ||
+          (d.storage.mirrored ? '账号、借用记录和库存已同步。最近写入于 ' + fmt(d.storage.savedAt) : '请检查独立副本目录。');
         const s = d.settings || {};
         fillBkTimeOptions();
         $('#bkEnabled').checked = s.enabled !== false;
@@ -1327,7 +1299,7 @@
           '<td style="word-break:break-all;">' + esc(name) + '</td>' +
           '<td>' + fmtSize(f.bytes) + '</td>' +
           '<td class="t">' + fmt(f.mtime) + '</td>' +
-          '<td><a class="btn sm" href="/api/backup/download/' + encodeURIComponent(name) + '">⬇ 下载</a></td>' +
+          '<td><a class="btn sm" href="/api/backup/download/' + encodeURIComponent(name) + '"><svg class="i" aria-hidden="true"><use href="/icons.svg#download"/></svg>下载</a></td>' +
           '</tr>';
       }).join('');
     }

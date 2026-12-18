@@ -32,8 +32,8 @@ if (!instanceLock.ok) {
     '检测到另一个服务实例正在使用同一份数据（PID ' + (hb.pid || '未知') + '，端口 ' + (hb.port || '未知') + '）。' +
     '为避免两个实例同时写 data 导致记录丢失，本次启动已中止：请先停止另一个实例（双击「停止服务.bat」）。'
   );
-  console.error('  锁文件：' + store.LOCK_FILE + (hb.startedAt ? '（该实例启动于 ' + hb.startedAt + '）' : ''));
-  console.error('  如确认该实例已不存在，可删除上述锁文件后重新启动。');
+  console.error('  锁文件：' + (instanceLock.lockFile || store.LOCK_FILE) + (hb.startedAt ? '（该实例启动于 ' + hb.startedAt + '）' : ''));
+  if (instanceLock.error) console.error('  创建锁失败：' + instanceLock.error);
   process.exit(1);
 }
 
@@ -49,6 +49,12 @@ function shutdownServer(signal) {
 process.on('SIGINT', () => shutdownServer('SIGINT'));
 process.on('SIGTERM', () => shutdownServer('SIGTERM'));
 process.on('exit', () => { try { store.releaseInstanceLock(); } catch (e) { /* 退出路径不抛错 */ } });
+
+console.log('[启动自检] 数据目录', store.DATA_DIR, '独立副本', store.MIRROR_DIR);
+store.initialize();
+const startup = store.selfCheck();
+console.log('[启动自检]', startup);
+if (!startup.ok) console.error('[启动自检] 异常文件暂停使用，请检查目录或用完整备份还原。');
 
 /* ---------------- 会话密钥：优先环境变量，否则首次启动随机生成并持久化到 data/ ----------------
  * 避免在源码中硬编码密钥（重启后仍保持同一密钥，登录态不丢失）。
@@ -72,7 +78,9 @@ function loadSessionSecret() {
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '12mb' })); // 手写签字(≤2MB) + 借用人归还照片(≤6MB)
+const jsonBody = express.json({ limit: '12mb' });
+// 全库 JSON 可能包含大量签名和照片，仅管理员通过鉴权后才能上传大文件。
+app.use((req, res, next) => req.path === '/api/restore' ? next() : jsonBody(req, res, next)); // 手写签字(≤2MB) + 借用人归还照片(≤6MB)
 app.use(express.urlencoded({ extended: true, limit: '12mb' }));
 
 /* 安全响应头；API 响应禁止缓存（含借用记录等业务数据） */
@@ -251,10 +259,17 @@ function publicBorrow(b) {
     returnedBy: b.returnedBy || null, returnedAt: b.returnedAt || null,
     borrowerReturn: b.borrowerReturn || null,
     cancelReason: b.cancelReason || '',
-    createdAt: b.createdAt, archived: !!b.archived,
+    createdAt: b.createdAt, updatedAt: b.updatedAt, archived: !!b.archived,
     history: b.history || [],
     overdue: isOverdue(b)
   };
+}
+
+// 列表仅传摘要，详情按需读取原始签字、归还照片与操作历史。
+function borrowSummary(b) {
+  const { signature, history, borrowerReturn, ...summary } = publicBorrow(b);
+  summary.borrowerReturn = borrowerReturn ? { confirmed: borrowerReturn.confirmed, at: borrowerReturn.at } : null;
+  return summary;
 }
 
 /* ---------------- 权限中间件 ----------------
@@ -567,10 +582,11 @@ app.post('/api/track/return', trackReturnLimiter, (req, res) => {
   res.json({ ok: true, record: trackStatus(b) });
 });
 
-app.get('/api/track/qr', async (req, res) => {
+app.get('/api/track/qr', async (req, res, next) => {
   const token = String(req.query.token || '').trim();
   if (!token) return res.status(400).json({ error: '缺少查询凭证' });
-  const borrows = store.loadBorrows();
+  let borrows;
+  try { borrows = store.loadBorrows(); } catch (err) { return next(err); }
   const b = borrows.find(x => x && x.queryToken === token);
   if (!b) return res.status(404).json({ error: '无效的查询凭证' });
   const lanIP = getLanIP();
@@ -592,7 +608,7 @@ app.get('/api/borrows', requireStaff, (req, res) => {
   if (scope === 'active') borrows = borrows.filter(b => !b.archived && (b.status === 'pending' || b.status === 'confirmed'));
   else if (scope === 'archive') borrows = borrows.filter(b => b.archived || b.status === 'returned' || b.status === 'cancelled');
   borrows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-  res.json({ list: borrows.map(publicBorrow) });
+  res.json({ list: borrows.map(req.query.summary === '1' ? borrowSummary : publicBorrow) });
 });
 
 app.get('/api/borrows/:id', requireStaff, (req, res) => {
@@ -756,6 +772,9 @@ app.delete('/api/borrows/:id', requireAdmin, (req, res) => {
   const borrows = store.loadBorrows();
   const idx = borrows.findIndex(x => x && x.id === req.params.id);
   if (idx < 0) return res.status(404).json({ error: '记录不存在' });
+  if (!borrows[idx].archived && !['returned', 'cancelled'].includes(borrows[idx].status)) {
+    return res.status(400).json({ error: '只能删除已归档的借用记录' });
+  }
   const [removed] = borrows.splice(idx, 1);
   store.saveBorrows(borrows);
   console.log(`[audit] ${nowISO()} 管理员 ${req.session.user.displayName} 删除归档记录 ${removed.no}（${removed.borrowerName}）`);
@@ -783,14 +802,15 @@ app.get('/api/stats', requireStaff, (req, res) => {
     confirmed: confirmed.length,
     overdue: overdue.length,
     archived: archive.length,
-    overdueList: overdue.map(publicBorrow),
+    overdueList: overdue.map(borrowSummary),
     total: borrows.length,
     lastBackupAt: bs.lastRunAt || null,
     lastBackupOk: !!(bs.lastResult && bs.lastResult.ok),
     dataHealth: {
       borrowsBytes: health.borrowsBytes,
       borrowsMtime: health.borrowsMtime,
-      quarantineCount: health.quarantine.length
+      quarantineCount: health.quarantine.length, recoveries: health.recoveries,
+      warning: health.writeWarning || health.lastReadError, mirrored: health.mirrored, savedAt: health.savedAt
     }
   });
 });
@@ -849,7 +869,7 @@ app.get('/api/backup', requireAdmin, (req, res) => {
  * 支持「数据导出」页备份按钮下载的 JSON 备份文件。
  * 还原前会自动把当前数据备份到 data/restore-backup-<时间戳>/，防止误操作丢失现有数据。
  */
-app.post('/api/restore', requireAdmin, (req, res) => {
+app.post('/api/restore', requireAdmin, express.json({ limit: '256mb' }), (req, res) => {
   const p = req.body || {};
   if (p.app && p.app !== 'key-borrow-register-system') {
     return res.status(400).json({ error: '该文件不是本系统导出的备份文件' });
@@ -868,6 +888,15 @@ app.post('/api/restore', requireAdmin, (req, res) => {
     }
     if (!['admin', 'operator'].includes(u.role)) return res.status(400).json({ error: '备份中的用户角色无效' });
     if (!['active', 'disabled'].includes(u.status)) u.status = 'active';
+  }
+  if (!p.users.some(u => u.role === 'admin' && u.status === 'active')) {
+    return res.status(400).json({ error: '备份中缺少可用的管理员账号' });
+  }
+  for (const table of [p.users, p.borrows, p.inventory]) {
+    if (table.some(r => !r || typeof r.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(r.id)) ||
+        new Set(table.map(r => r.id)).size !== table.length) {
+      return res.status(400).json({ error: '备份中的数据编号无效或重复' });
+    }
   }
   // 借用记录结构校验：任何一条不合法就整体拒绝，一个字节都不写
   // （status 缺失仍兜底为 pending 以兼容老备份；但给了非法值必须 400，不得静默改写）
@@ -895,27 +924,13 @@ app.post('/api/restore', requireAdmin, (req, res) => {
     }
   }
 
-  // 还原前将当前数据备份一份，防止误操作丢失现有数据
-  let bakDir = null;
-  try {
-    const ts = new Date().toISOString().replace(/[:.]/g, '-');
-    bakDir = path.join(store.DATA_DIR, 'restore-backup-' + ts);
-    fs.mkdirSync(bakDir, { recursive: true });
-    fs.writeFileSync(path.join(bakDir, 'users.json'), JSON.stringify(store.loadUsers(), null, 2), 'utf8');
-    fs.writeFileSync(path.join(bakDir, 'borrows.json'), JSON.stringify(store.loadBorrows(), null, 2), 'utf8');
-    fs.writeFileSync(path.join(bakDir, 'inventory.json'), JSON.stringify(store.loadInventory(), null, 2), 'utf8');
-  } catch (e) {
-    console.error('[restore] 还原前备份当前数据失败:', e.message);
-  }
-
-  store.saveUsers(p.users);
-  store.saveBorrows(p.borrows);
-  store.saveInventory(p.inventory);
+  const bakDir = store.restoreAll(p);
   console.log(`[audit] ${nowISO()} 管理员 ${req.session.user.displayName} 完成数据还原：用户 ${p.users.length}、借用记录 ${p.borrows.length}、库存 ${p.inventory.length}${bakDir ? '（还原前备份：' + bakDir + '）' : ''}`);
   auditLog(req, 'data.restore', {
     target: '数据还原',
     detail: `还原全部数据：用户 ${p.users.length}、借用记录 ${p.borrows.length}、库存 ${p.inventory.length}`
   });
+  req.session.destroy(() => {});
   res.json({
     ok: true,
     restored: { users: p.users.length, borrows: p.borrows.length, inventory: p.inventory.length },
@@ -1117,7 +1132,10 @@ app.get('/api/logs/export', requireAdmin, (req, res) => {
 
 /* ================= 自动备份（管理员） ================= */
 app.get('/api/backup/settings', requireAdmin, (req, res) => {
-  res.json({ settings: backup.loadSettings(), files: backup.listBackups(), scheduler: backup.schedulerStatus() });
+  res.json({
+    settings: backup.loadSettings(), files: backup.listBackups(), scheduler: backup.schedulerStatus(),
+    storage: { dataDir: store.DATA_DIR, mirrorDir: store.MIRROR_DIR, ...store.dataHealth() }
+  });
 });
 
 app.put('/api/backup/settings', requireAdmin, (req, res) => {
@@ -1166,11 +1184,11 @@ app.get('/api/backup/download/:name', requireAdmin, (req, res) => {
 app.use('/api', (req, res) => res.status(404).json({ error: '接口不存在' }));
 
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
-  // 数据文件损坏（已隔离到 data/quarantine 并尝试从 .bak 恢复）→ 503，绝不 500、绝不让写接口把历史覆盖掉
+  // 数据不可用时返回 503，不让后续写入覆盖历史。
   if (err && (err instanceof store.DataError || err.code === 'DATA_UNREADABLE')) {
     console.error('[server] 数据文件不可读:', err.file || '', err.message);
     if (res.headersSent) return;
-    return res.status(503).json({ error: '数据文件损坏：已隔离到 data/quarantine 并尝试自动恢复，请检查该目录后重启服务；若仍无法自动恢复，请用 data/backups 里的备份（或手工下载的 JSON 备份）人工还原' });
+    return res.status(503).json({ error: '数据读写异常，操作未完成。请检查服务日志、磁盘空间和备份，勿删除数据目录。' });
   }
   if (err && (err.type === 'entity.parse.failed' || err instanceof SyntaxError)) {
     return res.status(400).json({ error: '请求体格式错误' });
@@ -1184,17 +1202,6 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 });
 
 /* ================= 启动 ================= */
-/* 启动自检：清理遗留 tmp → 数据文件自检 → 清理超期日志（数据异常只提示不阻断启动） */
-console.log('[启动自检] 已取得数据目录单实例锁:', instanceLock.lockFile);
-const tmpCleaned = store.cleanupTmp();
-const startup = store.selfCheck();
-console.log(`[启动自检] 清理遗留临时文件 ${tmpCleaned} 个；数据文件 users=${startup.users} borrows=${startup.borrows} inventory=${startup.inventory}`);
-// 自动恢复必须显式可见：不能出现「日志平静打印 borrows=0、实际历史被清空」的情况
-for (const r of startup.recoveries) console.warn('[启动自检] 发生自动恢复:', r);
-if (!startup.ok) {
-  for (const e of startup.errors) console.error('[启动自检] 数据文件异常:', e);
-  console.error('[启动自检] 损坏文件已隔离到 data/quarantine；可从 data/backups 或同名 .bak 恢复后重启服务');
-}
 console.log(`[启动自检] 清理超期操作日志 ${audit.cleanup(180)} 个`);
 
 app.listen(PORT, HOST, () => {
